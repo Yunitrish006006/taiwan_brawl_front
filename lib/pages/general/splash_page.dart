@@ -89,7 +89,11 @@ class _SplashPageState extends State<SplashPage> {
 
     _navigated = true;
     _fallbackTimer?.cancel();
-    Navigator.of(context).pushReplacementNamed(routeName);
+    final navigator = Navigator.of(context);
+    navigator.pushReplacementNamed(routeName);
+    if (Uri.base.queryParameters['game'] == 'household') {
+      navigator.pushNamed('/island-household');
+    }
   }
 
   @override

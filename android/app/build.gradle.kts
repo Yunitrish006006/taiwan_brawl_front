@@ -19,6 +19,7 @@ if (hasReleaseKeystore) {
     FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
 }
 
+@Suppress("DEPRECATION", "DEPRECATION_ERROR")
 android {
     namespace = "com.yunitrish.taiwanbrawl"
     compileSdk = flutter.compileSdkVersion
@@ -29,9 +30,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
 
     defaultConfig {
         applicationId = "com.yunitrish.taiwanbrawl"
@@ -60,6 +58,12 @@ android {
                 signingConfigs.getByName("debug")
             }
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 

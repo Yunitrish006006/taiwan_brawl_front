@@ -24,5 +24,15 @@ flutter:
     - assets/fallback/
     - assets/search/
     - assets/search/coastal_warehouse_v1.png
+    - assets/search/coastal_modular_backdrop_v1.png
+    - assets/search/coastal_modular_shed_v1.png
+    - assets/search/coastal_modular_shelf_v1.png
+    - assets/search/coastal_modular_sky_v1.png
+    - assets/search/coastal_modular_ocean_v1.png
+    - assets/search/coastal_modular_sand_v1.png
+    - assets/search/coastal_modular_palm_v1.png
+    - assets/search/foreground_crate_v3.png
+    - assets/search/foreground_tarp_v3.png
+    - assets/search/foreground_grass_v3.png
     - resources/data/street-scrap-content-chapters-0-4-v1.json
     - resources/art/

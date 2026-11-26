@@ -219,7 +219,7 @@ void main() {
       of: resourceTile,
       matching: find.byIcon(Icons.download),
     );
-    await tester.ensureVisible(download);
+    await tester.scrollUntilVisible(download.hitTestable(), 150);
     await tester.pumpAndSettle();
     await tester.tap(download);
     await tester.pumpAndSettle();
@@ -341,7 +341,7 @@ void main() {
         of: resourceTile,
         matching: find.byIcon(Icons.download),
       );
-      await tester.ensureVisible(download);
+      await tester.scrollUntilVisible(download.hitTestable(), 150);
       await tester.pumpAndSettle();
       await tester.tap(download);
       await tester.pumpAndSettle();

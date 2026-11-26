@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taiwan_brawl_game_street_scrap/taiwan_brawl_game_street_scrap.dart';
 
@@ -111,4 +112,26 @@ void main() {
 
     expect(restored.toJson(), equals(variant.toJson()));
   });
+
+  testWidgets('mobile movement controls expose both directions', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const _SearchSceneTestHost());
+    expect(
+      find.byKey(const Key('street-scrap-search-move-left')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('street-scrap-search-move-right')),
+      findsOneWidget,
+    );
+  });
+}
+
+class _SearchSceneTestHost extends StatelessWidget {
+  const _SearchSceneTestHost();
+
+  @override
+  Widget build(BuildContext context) =>
+      const MaterialApp(home: StreetScrapSearchScenePage());
 }

@@ -114,21 +114,28 @@ class ApiClient {
 
   Future<Map<String, dynamic>> putJson(
     String path,
-    Map<String, dynamic> body,
-  ) async {
+    Map<String, dynamic> body, {
+    Map<String, String>? extraHeaders,
+  }) async {
     final response = await _runWithTimeout(
       () async => _client.put(
         _buildUri(path),
-        headers: await _headers(),
+        headers: {...await _headers(), ...?extraHeaders},
         body: jsonEncode(body),
       ),
     );
     return _parseResponse(response);
   }
 
-  Future<Map<String, dynamic>> deleteJson(String path) async {
+  Future<Map<String, dynamic>> deleteJson(
+    String path, {
+    Map<String, String>? extraHeaders,
+  }) async {
     final response = await _runWithTimeout(
-      () async => _client.delete(_buildUri(path), headers: await _headers()),
+      () async => _client.delete(
+        _buildUri(path),
+        headers: {...await _headers(), ...?extraHeaders},
+      ),
     );
     return _parseResponse(response);
   }

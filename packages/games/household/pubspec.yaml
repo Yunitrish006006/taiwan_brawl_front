@@ -1,0 +1,23 @@
+name: taiwan_brawl_game_household
+description: A real-time household observation game for Taiwan Brawl.
+publish_to: 'none'
+version: 0.1.0
+environment:
+  sdk: ^3.11.1
+dependencies:
+  file_picker: ^10.3.2
+  flutter:
+    sdk: flutter
+  user_ui_settings:
+    path: ../../../../user_ui_settings
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/laneway_house.png
+    - assets/courtyard_house.png
+    - assets/loft_house.png
+    - assets/terrace_house.png

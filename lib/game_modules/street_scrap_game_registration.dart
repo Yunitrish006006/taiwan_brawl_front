@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:island_flutter_scene/island_scene_page.dart';
 import 'package:taiwan_brawl_game_street_scrap/street_scrap_content.dart'
     as street_scrap;
 
@@ -11,7 +12,10 @@ final streetScrapGameRegistration = GameModuleRegistration(
   manifest: GameModuleManifest.fromPackageJson(
     Map<String, dynamic>.from(street_scrap.StreetScrapGameManifest().toJson()),
   ),
-  routes: streetScrapGameModuleRouteBuilders,
+  routes: {
+    ...streetScrapGameModuleRouteBuilders,
+    '/street-scrap/3d': (_) => const IslandScenePage(),
+  },
   homeEntries: const [
     GameModuleHomeEntry(
       moduleId: street_scrap.streetScrapModuleId,
@@ -21,6 +25,15 @@ final streetScrapGameRegistration = GameModuleRegistration(
       icon: Icons.recycling_outlined,
       accentColor: Color(0xFF6C8382),
       routeName: '/street-scrap',
+    ),
+    GameModuleHomeEntry(
+      moduleId: street_scrap.streetScrapModuleId,
+      titleKey: '3D 島嶼時光',
+      descriptionKey: '探索立體碼頭與海岸場景。',
+      tag: '3D',
+      icon: Icons.landscape_outlined,
+      accentColor: Color(0xFF57877F),
+      routeName: '/street-scrap/3d',
     ),
   ],
   resourceMigrations: {

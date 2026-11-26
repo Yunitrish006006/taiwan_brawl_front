@@ -9,7 +9,7 @@ const CACHE_PREFIX = 'taiwan-brawl-app-shell-';
 const BUILD_VERSION = 'development';
 const MANIFEST_PATH = '/offline-shell-manifest.json';
 const API_PREFIX = '/api/';
-const BYPASS_PREFIXES = ['/game-resources/'];
+const BYPASS_PREFIXES = ['/game-resources/', '/house/'];
 const BYPASS_PATHS = new Set([
   '/privacy',
   '/app-shell-sw.js',

@@ -4,7 +4,8 @@ publish_to: 'none'
 version: 0.132.0
 
 environment:
-  sdk: ^3.11.1
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
 
 dependencies:
   flutter:
@@ -15,6 +16,12 @@ dependencies:
     path: packages/shared/taiwan_brawl_core
   taiwan_brawl_messaging:
     path: packages/shared/taiwan_brawl_messaging
+  island_flutter_scene:
+    path: packages/games/island_flutter_scene
+  taiwan_brawl_game_household:
+    path: packages/games/household
+  taiwan_brawl_game_poker_house:
+    path: packages/games/poker_house
   taiwan_brawl_game_archery:
     path: packages/games/archery
   taiwan_brawl_game_mini_royale:

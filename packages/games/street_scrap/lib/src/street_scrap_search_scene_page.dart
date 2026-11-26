@@ -198,84 +198,166 @@ class _StreetScrapSearchScenePageState
                     child: ClipRect(
                       child: Transform.translate(
                         offset: Offset(-cameraX, 0),
-                        child: SizedBox(
-                          width: worldWidth,
-                          height: constraints.maxHeight,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              Image.asset(
-                                'packages/taiwan_brawl_game_street_scrap/assets/search/coastal_warehouse_v1.png',
-                                fit: BoxFit.fill,
-                                filterQuality: FilterQuality.none,
-                              ),
-                              for (final placement
-                                  in (_variant.placements.toList()
-                                    ..sort((a, b) => a.y.compareTo(b.y))))
-                                if (!_collected.contains(placement.id))
-                                  Positioned(
-                                    left: placement.x * worldWidth,
-                                    top: placement.y * constraints.maxHeight,
-                                    width: placement.width * worldWidth,
-                                    height:
-                                        placement.height *
-                                        constraints.maxHeight,
-                                    child: _PlacementMarker(
-                                      placement: placement,
-                                      revealed: _revealed.contains(
-                                        placement.id,
-                                      ),
-                                      item: _itemFor(placement.itemId),
-                                      onTap: () => _tapPlacement(placement),
-                                      materialAtlasBytes:
-                                          widget.materialAtlasBytes,
-                                      woodBoardSpriteBytes:
-                                          widget.woodBoardSpriteBytes,
-                                      threadSpoolSpriteBytes:
-                                          widget.threadSpoolSpriteBytes,
-                                      toolAtlasBytes: widget.toolAtlasBytes,
-                                      materialPackArtBytes:
-                                          widget.materialPackArtBytes,
-                                      mineralPackSpriteBytes:
-                                          widget.mineralPackSpriteBytes,
-                                      woodChipBundleSpriteBytes:
-                                          widget.woodChipBundleSpriteBytes,
-                                    ),
+                        child: OverflowBox(
+                          alignment: Alignment.topLeft,
+                          minWidth: worldWidth,
+                          maxWidth: worldWidth,
+                          minHeight: constraints.maxHeight,
+                          maxHeight: constraints.maxHeight,
+                          child: SizedBox(
+                            width: worldWidth,
+                            height: constraints.maxHeight,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                SizedBox(
+                                  width: worldWidth,
+                                  height: constraints.maxHeight,
+                                  child: Image.asset(
+                                    'packages/taiwan_brawl_game_street_scrap/assets/search/coastal_modular_sky_v1.png',
+                                    width: worldWidth,
+                                    height: constraints.maxHeight,
+                                    fit: BoxFit.cover,
+                                    filterQuality: FilterQuality.none,
                                   ),
-                              Positioned(
-                                left: _playerX * worldWidth - 24,
-                                top: constraints.maxHeight * 0.76,
-                                child: const IgnorePointer(
-                                  child: _SearchPlayerMarker(),
                                 ),
-                              ),
-                              if (carriedItem != null)
                                 Positioned(
-                                  left: _playerX * worldWidth - 36,
-                                  top: constraints.maxHeight * 0.67,
+                                  left: 0,
+                                  top: constraints.maxHeight * 0.28,
+                                  width: worldWidth,
+                                  height: constraints.maxHeight * 0.34,
                                   child: IgnorePointer(
-                                    child: StreetScrapItemSprite(
-                                      itemId: carriedItem.itemId,
-                                      source: 'search-carried',
-                                      size: 72,
-                                      visualScale: 1.1,
-                                      materialAtlasBytes:
-                                          widget.materialAtlasBytes,
-                                      woodBoardSpriteBytes:
-                                          widget.woodBoardSpriteBytes,
-                                      threadSpoolSpriteBytes:
-                                          widget.threadSpoolSpriteBytes,
-                                      toolAtlasBytes: widget.toolAtlasBytes,
-                                      materialPackArtBytes:
-                                          widget.materialPackArtBytes,
-                                      mineralPackSpriteBytes:
-                                          widget.mineralPackSpriteBytes,
-                                      woodChipBundleSpriteBytes:
-                                          widget.woodChipBundleSpriteBytes,
+                                    child: Image.asset(
+                                      'packages/taiwan_brawl_game_street_scrap/assets/search/coastal_modular_ocean_v1.png',
+                                      fit: BoxFit.cover,
+                                      filterQuality: FilterQuality.none,
                                     ),
                                   ),
                                 ),
-                            ],
+                                Positioned(
+                                  left: 0,
+                                  bottom: 0,
+                                  width: worldWidth,
+                                  height: constraints.maxHeight * 0.50,
+                                  child: IgnorePointer(
+                                    child: Image.asset(
+                                      'packages/taiwan_brawl_game_street_scrap/assets/search/coastal_modular_sand_v1.png',
+                                      fit: BoxFit.cover,
+                                      alignment: Alignment.bottomCenter,
+                                      filterQuality: FilterQuality.none,
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  left: -worldWidth * 0.02,
+                                  top: 0,
+                                  width: worldWidth * 0.25,
+                                  height: constraints.maxHeight * 0.58,
+                                  child: IgnorePointer(
+                                    child: Image.asset(
+                                      'packages/taiwan_brawl_game_street_scrap/assets/search/coastal_modular_palm_v1.png',
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.topLeft,
+                                      filterQuality: FilterQuality.none,
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  left: worldWidth * 0.43,
+                                  top: 0,
+                                  width: worldWidth * 0.54,
+                                  height: constraints.maxHeight * 0.62,
+                                  child: IgnorePointer(
+                                    child: Image.asset(
+                                      'packages/taiwan_brawl_game_street_scrap/assets/search/coastal_modular_shed_v1.png',
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.topRight,
+                                      filterQuality: FilterQuality.none,
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  left: worldWidth * 0.58,
+                                  top: constraints.maxHeight * 0.35,
+                                  width: worldWidth * 0.16,
+                                  height: constraints.maxHeight * 0.25,
+                                  child: IgnorePointer(
+                                    child: Image.asset(
+                                      'packages/taiwan_brawl_game_street_scrap/assets/search/coastal_modular_shelf_v1.png',
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.bottomCenter,
+                                      filterQuality: FilterQuality.none,
+                                    ),
+                                  ),
+                                ),
+                                for (final placement
+                                    in (_variant.placements.toList()
+                                      ..sort((a, b) => a.y.compareTo(b.y))))
+                                  if (!_collected.contains(placement.id))
+                                    Positioned(
+                                      left: placement.x * worldWidth,
+                                      top: placement.y * constraints.maxHeight,
+                                      width: placement.width * worldWidth,
+                                      height:
+                                          placement.height *
+                                          constraints.maxHeight,
+                                      child: _PlacementMarker(
+                                        placement: placement,
+                                        revealed: _revealed.contains(
+                                          placement.id,
+                                        ),
+                                        item: _itemFor(placement.itemId),
+                                        onTap: () => _tapPlacement(placement),
+                                        materialAtlasBytes:
+                                            widget.materialAtlasBytes,
+                                        woodBoardSpriteBytes:
+                                            widget.woodBoardSpriteBytes,
+                                        threadSpoolSpriteBytes:
+                                            widget.threadSpoolSpriteBytes,
+                                        toolAtlasBytes: widget.toolAtlasBytes,
+                                        materialPackArtBytes:
+                                            widget.materialPackArtBytes,
+                                        mineralPackSpriteBytes:
+                                            widget.mineralPackSpriteBytes,
+                                        woodChipBundleSpriteBytes:
+                                            widget.woodChipBundleSpriteBytes,
+                                      ),
+                                    ),
+                                Positioned(
+                                  left: _playerX * worldWidth - 24,
+                                  top: constraints.maxHeight * 0.76,
+                                  child: const IgnorePointer(
+                                    child: _SearchPlayerMarker(),
+                                  ),
+                                ),
+                                if (carriedItem != null)
+                                  Positioned(
+                                    left: _playerX * worldWidth - 36,
+                                    top: constraints.maxHeight * 0.67,
+                                    child: IgnorePointer(
+                                      child: StreetScrapItemSprite(
+                                        itemId: carriedItem.itemId,
+                                        source: 'search-carried',
+                                        size: 72,
+                                        visualScale: 1.1,
+                                        materialAtlasBytes:
+                                            widget.materialAtlasBytes,
+                                        woodBoardSpriteBytes:
+                                            widget.woodBoardSpriteBytes,
+                                        threadSpoolSpriteBytes:
+                                            widget.threadSpoolSpriteBytes,
+                                        toolAtlasBytes: widget.toolAtlasBytes,
+                                        materialPackArtBytes:
+                                            widget.materialPackArtBytes,
+                                        mineralPackSpriteBytes:
+                                            widget.mineralPackSpriteBytes,
+                                        woodChipBundleSpriteBytes:
+                                            widget.woodChipBundleSpriteBytes,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -283,6 +365,10 @@ class _StreetScrapSearchScenePageState
                   );
                 },
               ),
+            ),
+            _SearchMovementControls(
+              onMoveLeft: () => _movePlayer(-0.12, 1),
+              onMoveRight: () => _movePlayer(0.12, 1),
             ),
             Material(
               color: Theme.of(context).colorScheme.surface,
@@ -330,6 +416,56 @@ class _StreetScrapSearchScenePageState
                         label: Text(strings.text('search.pickUp')),
                       ),
                   ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SearchMovementControls extends StatelessWidget {
+  const _SearchMovementControls({
+    required this.onMoveLeft,
+    required this.onMoveRight,
+  });
+
+  final VoidCallback onMoveLeft;
+  final VoidCallback onMoveRight;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = StreetScrapLocalizations.of(context);
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                button: true,
+                label: strings.text('search.moveLeft'),
+                child: OutlinedButton.icon(
+                  key: const Key('street-scrap-search-move-left'),
+                  onPressed: onMoveLeft,
+                  icon: const Icon(Icons.chevron_left),
+                  label: Text(strings.text('search.moveLeft')),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(
+                button: true,
+                label: strings.text('search.moveRight'),
+                child: OutlinedButton.icon(
+                  key: const Key('street-scrap-search-move-right'),
+                  onPressed: onMoveRight,
+                  icon: const Icon(Icons.chevron_right),
+                  label: Text(strings.text('search.moveRight')),
                 ),
               ),
             ),
@@ -471,40 +607,32 @@ class _SearchEnvironmentCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final environment = zoneId.contains('soil')
-        ? _SearchCoverEnvironment.soil
+        ? _SearchCoverEnvironment.grass
         : zoneId.contains('tarp')
         ? _SearchCoverEnvironment.tarp
         : zoneId.contains('shelf') || zoneId.contains('crate')
         ? _SearchCoverEnvironment.crate
         : _SearchCoverEnvironment.grass;
     final asset = switch (environment) {
-      _SearchCoverEnvironment.soil =>
-        'packages/taiwan_brawl_game_street_scrap/assets/search/soil_cover_v1.png',
       _SearchCoverEnvironment.grass =>
-        'packages/taiwan_brawl_game_street_scrap/assets/search/grass_cover_v1.png',
+        'packages/taiwan_brawl_game_street_scrap/assets/search/foreground_grass_v3.png',
       _SearchCoverEnvironment.tarp =>
-        'packages/taiwan_brawl_game_street_scrap/assets/search/tarp_cover_v1.png',
+        'packages/taiwan_brawl_game_street_scrap/assets/search/foreground_tarp_v3.png',
       _SearchCoverEnvironment.crate =>
-        'packages/taiwan_brawl_game_street_scrap/assets/search/crate_cover_v1.png',
+        'packages/taiwan_brawl_game_street_scrap/assets/search/foreground_crate_v3.png',
     };
     final partial =
         revealed && concealment != StreetScrapSearchConcealment.fullyBuried;
-    final alignment =
-        environment == _SearchCoverEnvironment.soil ||
-            environment == _SearchCoverEnvironment.grass
-        ? Alignment.bottomCenter
-        : Alignment.topCenter;
     return IgnorePointer(
-      child: ClipRect(
+      child: Align(
+        alignment: Alignment.bottomCenter,
         child: FractionallySizedBox(
-          heightFactor: partial ? 0.58 : 1,
-          alignment: alignment,
+          widthFactor: partial ? 0.88 : 1,
+          heightFactor: partial ? 0.72 : 1,
           child: Image.asset(
             asset,
-            width: double.infinity,
-            height: double.infinity,
-            fit: BoxFit.cover,
-            filterQuality: FilterQuality.none,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
           ),
         ),
       ),
@@ -512,4 +640,4 @@ class _SearchEnvironmentCover extends StatelessWidget {
   }
 }
 
-enum _SearchCoverEnvironment { soil, grass, tarp, crate }
+enum _SearchCoverEnvironment { grass, tarp, crate }
