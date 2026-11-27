@@ -739,6 +739,7 @@ class MainApp extends StatelessWidget {
               builder: (_) => speed_camera.SpeedCameraPage(
                 apiBaseUrl: AppConstants.speedCameraApiBaseUrl,
                 backgroundLocationAvailable: true,
+                androidOverlayAvailable: true,
               ),
             ),
             '/profile': (_) => _DeferredWidget(

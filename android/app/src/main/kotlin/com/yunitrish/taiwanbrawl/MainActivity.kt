@@ -8,6 +8,23 @@ import android.content.Intent
 import android.os.Bundle
 
 class MainActivity : FlutterActivity() {
+    private val speedOverlay by lazy { SpeedOverlay(this) }
+
+    override fun onStart() {
+        super.onStart()
+        speedOverlay.setBackground(false)
+    }
+
+    override fun onStop() {
+        speedOverlay.setBackground(true)
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        speedOverlay.clear()
+        super.onDestroy()
+    }
+
     private var widgetOpenPending = false
     private var widgetOpenChannel: MethodChannel? = null
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,6 +44,8 @@ class MainActivity : FlutterActivity() {
     }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "taiwan_brawl/speed_overlay")
+            .setMethodCallHandler(speedOverlay::handle)
         CoupleWidgetChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         widgetOpenChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "taiwan_brawl/couple_widget_open").also { channel ->
             channel.setMethodCallHandler { call, result ->
