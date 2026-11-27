@@ -20,11 +20,14 @@ import android.view.WindowManager
 import android.widget.TextView
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 internal class SpeedOverlay(private val activity: Activity) {
     private val windows = activity.getSystemService(WindowManager::class.java)
     private val measure = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
+    private var ink = Color.WHITE
+    private var fill = Color.rgb(17, 31, 43)
     private var speedPx = 0f
     private fun sp(value: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, activity.resources.displayMetrics)
     private var background = false
@@ -55,10 +58,12 @@ internal class SpeedOverlay(private val activity: Activity) {
                 "update" -> {
                     val requestedSp = (call.argument<Int>("sizeSp") ?: 176).coerceIn(32, 352)
                     val speed = call.argument<Int>("speed")?.toString() ?: "—"
-                    measure.textSize = sp(requestedSp.toFloat())
-                    val available = (activity.resources.displayMetrics.widthPixels - dp(30)).coerceAtLeast(1)
-                    speedPx = measure.textSize * (available / measure.measureText(speed)).coerceAtMost(1f)
-                    panel?.setTextSize(TypedValue.COMPLEX_UNIT_PX, speedPx)
+                    ink = call.argument<Number>("ink")?.toInt() ?: Color.WHITE
+                    val rgb = call.argument<Number>("fill")?.toInt() ?: Color.rgb(17, 31, 43)
+                    val transparency = (call.argument<Int>("transparency") ?: 0).coerceIn(0, 100)
+                    fill = Color.argb(((100 - transparency) * 2.55).roundToInt(),
+                        Color.red(rgb), Color.green(rgb), Color.blue(rgb))
+                    sizePanel(requestedSp, speed)
                     val distance = call.argument<Int>("distance")
                     reading = SpannableStringBuilder(speed).apply {
                         if (distance != null) {
@@ -75,6 +80,29 @@ internal class SpeedOverlay(private val activity: Activity) {
             result.success(null)
         } catch (e: RuntimeException) {
             result.error("overlay", e.javaClass.simpleName, null)
+        }
+    }
+
+    private fun sizePanel(requestedSp: Int, speed: String) {
+        val available = (activity.resources.displayMetrics.widthPixels - dp(28)).coerceAtLeast(1)
+        measure.textSize = sp(requestedSp.toFloat())
+        val pairWidth = measure.measureText("88")
+        val pairSize = measure.textSize * (available / pairWidth).coerceAtMost(1f)
+        measure.textSize = pairSize
+        val pairHeight = ceil(measure.descent() - measure.ascent()).toInt()
+        val speedWidth = measure.measureText(speed)
+        measure.textSize = sp(22f)
+        val distanceWidth = measure.measureText("剩餘 9999 公尺")
+        val innerWidth = ceil(maxOf(pairWidth, distanceWidth)).toInt().coerceAtMost(available)
+        speedPx = pairSize * (innerWidth / speedWidth).coerceAtMost(1f)
+        val width = dp(28) + innerWidth
+        val height = dp(16) + pairHeight + ceil(measure.fontSpacing).toInt() + dp(2)
+        if (layout.width != width || layout.height != height) {
+            layout.width = width
+            layout.height = height
+            layout.x = layout.x.coerceIn(0, (activity.resources.displayMetrics.widthPixels - width).coerceAtLeast(0))
+            layout.y = layout.y.coerceIn(0, (activity.resources.displayMetrics.heightPixels - height).coerceAtLeast(0))
+            panel?.let { windows.updateViewLayout(it, layout) }
         }
     }
 
@@ -95,17 +123,23 @@ internal class SpeedOverlay(private val activity: Activity) {
             panel = null
             return
         }
-        panel?.let { it.text = text; return }
+        panel?.let {
+            it.setTextSize(TypedValue.COMPLEX_UNIT_PX, speedPx)
+            it.setTextColor(ink)
+            (it.background as GradientDrawable).setColor(fill)
+            it.text = text
+            return
+        }
         val view = TextView(activity).apply {
             this.text = text
             setTextSize(TypedValue.COMPLEX_UNIT_PX, speedPx)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             includeFontPadding = false
-            setTextColor(Color.WHITE)
+            setTextColor(ink)
             setPadding(dp(14), dp(8), dp(14), dp(8))
             background = GradientDrawable().apply {
-                setColor(Color.rgb(17, 31, 43))
+                setColor(fill)
                 cornerRadius = dp(14).toFloat()
             }
         }
