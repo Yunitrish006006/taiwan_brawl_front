@@ -2,6 +2,8 @@ package com.yunitrish.taiwanbrawl
 
 import android.app.Activity
 import android.content.Intent
+import android.util.TypedValue
+import android.graphics.Paint
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.PixelFormat
@@ -22,7 +24,9 @@ import kotlin.math.roundToInt
 
 internal class SpeedOverlay(private val activity: Activity) {
     private val windows = activity.getSystemService(WindowManager::class.java)
-    private var speedSizeSp = 176f
+    private val measure = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
+    private var speedPx = 0f
+    private fun sp(value: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, activity.resources.displayMetrics)
     private var background = false
     private var reading: CharSequence? = null
     private var panel: TextView? = null
@@ -49,19 +53,19 @@ internal class SpeedOverlay(private val activity: Activity) {
                     Uri.parse("package:" + activity.packageName)))
                 "clear" -> clear()
                 "update" -> {
-                    val size = (call.argument<Int>("sizeSp") ?: 176).coerceIn(32, 176).toFloat()
-                    if (speedSizeSp != size) {
-                        speedSizeSp = size
-                        panel?.textSize = size
-                    }
-                    val speed = call.argument<Int>("speed")
+                    val requestedSp = (call.argument<Int>("sizeSp") ?: 176).coerceIn(32, 352)
+                    val speed = call.argument<Int>("speed")?.toString() ?: "—"
+                    measure.textSize = sp(requestedSp.toFloat())
+                    val available = (activity.resources.displayMetrics.widthPixels - dp(30)).coerceAtLeast(1)
+                    speedPx = measure.textSize * (available / measure.measureText(speed)).coerceAtMost(1f)
+                    panel?.setTextSize(TypedValue.COMPLEX_UNIT_PX, speedPx)
                     val distance = call.argument<Int>("distance")
-                    reading = SpannableStringBuilder(speed?.toString() ?: "—").apply {
+                    reading = SpannableStringBuilder(speed).apply {
                         if (distance != null) {
                             append('\n')
                             val start = length
                             append("剩餘 ${distance} 公尺")
-                            setSpan(RelativeSizeSpan(22f / speedSizeSp), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            setSpan(RelativeSizeSpan(sp(22f) / speedPx), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         }
                     }
                     refresh()
@@ -94,7 +98,7 @@ internal class SpeedOverlay(private val activity: Activity) {
         panel?.let { it.text = text; return }
         val view = TextView(activity).apply {
             this.text = text
-            textSize = speedSizeSp
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, speedPx)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             includeFontPadding = false
