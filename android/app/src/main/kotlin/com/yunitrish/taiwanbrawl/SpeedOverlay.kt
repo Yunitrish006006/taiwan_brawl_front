@@ -3,11 +3,15 @@ package com.yunitrish.taiwanbrawl
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
@@ -19,7 +23,7 @@ import kotlin.math.roundToInt
 internal class SpeedOverlay(private val activity: Activity) {
     private val windows = activity.getSystemService(WindowManager::class.java)
     private var background = false
-    private var reading: String? = null
+    private var reading: CharSequence? = null
     private var panel: TextView? = null
     private fun dp(value: Int) = (activity.resources.displayMetrics.density * value).roundToInt()
 
@@ -46,10 +50,14 @@ internal class SpeedOverlay(private val activity: Activity) {
                 "update" -> {
                     val speed = call.argument<Int>("speed")
                     val distance = call.argument<Int>("distance")
-                    val limit = call.argument<Int>("limit")
-                    val candidate = if (distance == null) "附近候選點  —" else "候選點  ${distance} m"
-                    reading = "${speed ?: "—"} km/h\n$candidate" +
-                        (if (limit == null) "" else "\n公告速限  $limit km/h")
+                    reading = SpannableStringBuilder(speed?.toString() ?: "—").apply {
+                        if (distance != null) {
+                            append('\n')
+                            val start = length
+                            append("剩餘 ${distance} 公尺")
+                            setSpan(RelativeSizeSpan(0.5f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        }
+                    }
                     refresh()
                 }
                 else -> return result.notImplemented()
@@ -80,7 +88,10 @@ internal class SpeedOverlay(private val activity: Activity) {
         panel?.let { it.text = text; return }
         val view = TextView(activity).apply {
             this.text = text
-            textSize = 18f
+            textSize = 44f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            includeFontPadding = false
             setTextColor(Color.WHITE)
             setPadding(dp(14), dp(8), dp(14), dp(8))
             background = GradientDrawable().apply {
