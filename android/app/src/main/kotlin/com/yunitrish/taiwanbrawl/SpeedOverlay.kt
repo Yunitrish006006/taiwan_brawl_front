@@ -22,6 +22,7 @@ import kotlin.math.roundToInt
 
 internal class SpeedOverlay(private val activity: Activity) {
     private val windows = activity.getSystemService(WindowManager::class.java)
+    private var speedSizeSp = 176f
     private var background = false
     private var reading: CharSequence? = null
     private var panel: TextView? = null
@@ -48,6 +49,11 @@ internal class SpeedOverlay(private val activity: Activity) {
                     Uri.parse("package:" + activity.packageName)))
                 "clear" -> clear()
                 "update" -> {
+                    val size = (call.argument<Int>("sizeSp") ?: 176).coerceIn(32, 176).toFloat()
+                    if (speedSizeSp != size) {
+                        speedSizeSp = size
+                        panel?.textSize = size
+                    }
                     val speed = call.argument<Int>("speed")
                     val distance = call.argument<Int>("distance")
                     reading = SpannableStringBuilder(speed?.toString() ?: "—").apply {
@@ -55,7 +61,7 @@ internal class SpeedOverlay(private val activity: Activity) {
                             append('\n')
                             val start = length
                             append("剩餘 ${distance} 公尺")
-                            setSpan(RelativeSizeSpan(0.5f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            setSpan(RelativeSizeSpan(22f / speedSizeSp), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         }
                     }
                     refresh()
@@ -88,7 +94,7 @@ internal class SpeedOverlay(private val activity: Activity) {
         panel?.let { it.text = text; return }
         val view = TextView(activity).apply {
             this.text = text
-            textSize = 44f
+            textSize = speedSizeSp
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             includeFontPadding = false
