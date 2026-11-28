@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:taiwan_brawl_minesweeper/taiwan_brawl_minesweeper_flutter.dart'
-    show MinesweeperLocalizations;
+// Import only the catalog copy so the game implementation stays in its loading unit.
+// ignore: implementation_imports
+import 'package:taiwan_brawl_minesweeper/src/minesweeper_localizations.dart';
 import 'deferred_game_module_page.dart';
 import 'minesweeper_game_page.dart' deferred as game;
 

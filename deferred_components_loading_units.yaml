@@ -1,0 +1,109 @@
+# ==============================================================================
+# The contents of this file are automatically generated and it is not
+# recommended to modify this file manually.
+# ==============================================================================
+#
+# In order to prevent unexpected splitting of deferred apps, this file records
+# the last generated set of loading units. It only possible to obtain the final
+# configuration of loading units after compilation is complete. This means
+# improperly setup deferred imports can only be detected after compilation.
+#
+# This file allows the build tool to detect any changes in the generated
+# loading units. During the next build attempt, loading units in this file are
+# compared against the newly generated loading units to check for any new or
+# removed loading units. In the case where loading units do not match, the build
+# will fail and ask the developer to verify that the `deferred-components`
+# configuration in `pubspec.yaml` is correct. Developers should make any
+# necessary changes to integrate new and changed loading units or remove no
+# longer existing loading units from the configuration. The build command should
+# then be re-run to continue the build process.
+#
+# Sometimes, changes to the generated loading units may be unintentional. If
+# the list of loading units in this file is not what is expected, the app's
+# deferred imports should be reviewed. Third party plugins and packages may
+# also introduce deferred imports that result in unexpected loading units.
+loading-units:
+  - id: 2
+    libraries:
+      - package:taiwan_speed_camera/taiwan_speed_camera.dart
+  - id: 3
+    libraries:
+      - package:taiwan_brawl/pages/admin/card_management_page.dart
+  - id: 4
+    libraries:
+      - package:taiwan_brawl/pages/admin/role_management_page.dart
+  - id: 5
+    libraries:
+      - package:taiwan_brawl/pages/general/auth_page.dart
+      - package:google_sign_in/google_sign_in.dart
+      - package:google_sign_in/src/event_types.dart
+      - package:google_sign_in/src/identity_types.dart
+      - package:google_sign_in/src/token_types.dart
+  - id: 6
+    libraries:
+      - package:taiwan_brawl/pages/profile/profile_page.dart
+      - package:taiwan_brawl/widgets/settings_panel.dart
+  - id: 7
+    libraries:
+      - package:taiwan_brawl/pages/social/dm_page.dart
+      - package:taiwan_brawl/pages/social/editable_dm_page.dart
+      - package:taiwan_brawl/services/p2p_retry_backoff.dart
+      - package:taiwan_brawl/widgets/peer_trust_dialog.dart
+  - id: 8
+    libraries:
+      - package:taiwan_brawl/game_modules/minesweeper_game_page.dart
+      - package:taiwan_brawl_minesweeper/src/minesweeper_app.dart
+      - package:taiwan_brawl_minesweeper/src/minesweeper_game.dart
+  - id: 9
+    libraries:
+      - package:taiwan_brawl_game_mini_royale/mini_royale_arena_page.dart
+      - package:taiwan_brawl_game_mini_royale/src/mini_royale_arena_page.dart
+  - id: 10
+    libraries:
+      - package:taiwan_brawl_game_mini_royale/royale_deck_page.dart
+      - package:taiwan_brawl_game_mini_royale/src/royale_deck_page.dart
+  - id: 11
+    libraries:
+      - package:taiwan_brawl/pages/game/royale_lobby_page.dart
+  - id: 12
+    libraries:
+      - package:taiwan_brawl_game_street_scrap/taiwan_brawl_game_street_scrap.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_search_scene.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_search_scene_page.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_maintenance.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_chapter5.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_orders.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_orders_panel.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_inventory_page.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_item_sprite.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_progress_entry_page.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_relief.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_relief_panel.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_expedition_panel.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_silhouette_dialog.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_fishing.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_fishing_panel.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_woodworking.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_woodworking_panel.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_save_recovery_page.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_audio.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_water.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_operation_checkpoint_dialog.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_trait_presentation.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_protagonist_sprite.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_game_settings.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_renewable_supplies.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_renewable_supplies_panel.dart
+      - package:taiwan_brawl_game_street_scrap/src/street_scrap_locked_activity_panel.dart
+      - package:audioplayers_platform_interface/src/api/player_state.dart
+      - package:audioplayers/src/audio_cache.dart
+      - package:audioplayers/src/audio_log_level.dart
+      - package:audioplayers/src/audio_logger.dart
+      - package:audioplayers/src/audio_pool.dart
+      - package:audioplayers/src/audioplayer.dart
+      - package:audioplayers/src/global_audio_scope.dart
+      - package:audioplayers/src/position_updater.dart
+      - package:audioplayers/src/source.dart
+      - package:synchronized/synchronized.dart
+      - package:synchronized/src/basic_lock.dart
+      - package:synchronized/src/reentrant_lock.dart
