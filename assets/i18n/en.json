@@ -1,4 +1,8 @@
 {
+  "Choose which games to show in your library. On Google Play, Minesweeper downloads the first time you open it. Optional content packs are available separately.": "Choose which games to show in your library. On Google Play, Minesweeper downloads the first time you open it. Optional content packs are available separately.",
+  "Could not open the game. Check your connection and try again.": "Could not open the game. Check your connection and try again.",
+  "Loading game…": "Loading game…",
+  "Try again": "Try again",
   "Accept": "Accept",
   "LLM connection test succeeded": "LLM connection test succeeded",
   "LLM connection test failed": "LLM connection test failed",

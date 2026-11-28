@@ -1,4 +1,8 @@
 {
+  "Choose which games to show in your library. On Google Play, Minesweeper downloads the first time you open it. Optional content packs are available separately.": "選擇遊戲庫中顯示的遊戲。透過 Google Play 安裝時，踩地雷會在首次開啟時下載。其他內容包可另外下載。",
+  "Could not open the game. Check your connection and try again.": "無法開啟遊戲，請確認網路連線後重試。",
+  "Loading game…": "正在載入遊戲…",
+  "Try again": "重試",
   "Accept": "接受",
   "LLM connection test succeeded": "LLM 連線測試成功",
   "LLM connection test failed": "LLM 連線測試失敗",

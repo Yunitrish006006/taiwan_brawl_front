@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:taiwan_brawl_minesweeper/taiwan_brawl_minesweeper_flutter.dart';
-import 'package:user_ui_settings/user_ui_settings.dart';
+import 'package:taiwan_brawl_minesweeper/taiwan_brawl_minesweeper_flutter.dart'
+    show MinesweeperLocalizations;
+import 'deferred_game_module_page.dart';
+import 'minesweeper_game_page.dart' deferred as game;
 
 import 'game_module_home_entry.dart';
 import 'game_module_manifest.dart';
@@ -45,5 +47,8 @@ final minesweeperGameRegistration = GameModuleRegistration(
   ],
 );
 
-Widget _minesweeperRoute(BuildContext context) =>
-    MinesweeperHome(settings: GameUiSettingsScope.of(context));
+Widget _minesweeperRoute(BuildContext context) => DeferredGameModulePage(
+  onDemand: true,
+  loadLibrary: game.loadLibrary,
+  builder: (context) => game.buildMinesweeperPage(context),
+);

@@ -58,7 +58,7 @@ class GameLibraryPage extends StatelessWidget {
               children: [
                 Text(
                   t.text(
-                    'Choose which games to show in your library. Game code is delivered with app updates; optional content packs can be downloaded separately.',
+                    'Choose which games to show in your library. On Google Play, Minesweeper downloads the first time you open it. Optional content packs are available separately.',
                   ),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
