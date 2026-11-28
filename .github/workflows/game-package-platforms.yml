@@ -105,7 +105,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Yunitrish006006/taiwan_brawl_minesweeper
-          ref: 1694366e9c53b4a9497a2efc3521cf931e03f0c8
+          ref: a23e3a9505b5593070fc69202de372dced6c229a
           path: taiwan_brawl_minesweeper
 
       - name: Verify Street Scrap Web writer lock bridge
@@ -171,7 +171,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Yunitrish006006/taiwan_brawl_minesweeper
-          ref: 1694366e9c53b4a9497a2efc3521cf931e03f0c8
+          ref: a23e3a9505b5593070fc69202de372dced6c229a
           path: taiwan_brawl_minesweeper
 
       - name: Set up Flutter
@@ -211,7 +211,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Yunitrish006006/taiwan_brawl_minesweeper
-          ref: 1694366e9c53b4a9497a2efc3521cf931e03f0c8
+          ref: a23e3a9505b5593070fc69202de372dced6c229a
           path: taiwan_brawl_minesweeper
 
       - name: Set up Flutter
@@ -254,7 +254,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Yunitrish006006/taiwan_brawl_minesweeper
-          ref: 1694366e9c53b4a9497a2efc3521cf931e03f0c8
+          ref: a23e3a9505b5593070fc69202de372dced6c229a
           path: taiwan_brawl_minesweeper
 
       - name: Set up Flutter
@@ -347,7 +347,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Yunitrish006006/taiwan_brawl_minesweeper
-          ref: 1694366e9c53b4a9497a2efc3521cf931e03f0c8
+          ref: a23e3a9505b5593070fc69202de372dced6c229a
           path: taiwan_brawl_minesweeper
 
       - name: Set up Flutter
@@ -403,7 +403,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Yunitrish006006/taiwan_brawl_minesweeper
-          ref: 1694366e9c53b4a9497a2efc3521cf931e03f0c8
+          ref: a23e3a9505b5593070fc69202de372dced6c229a
           path: taiwan_brawl_minesweeper
 
       - name: Set up Flutter
@@ -578,7 +578,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Yunitrish006006/taiwan_brawl_minesweeper
-          ref: 1694366e9c53b4a9497a2efc3521cf931e03f0c8
+          ref: a23e3a9505b5593070fc69202de372dced6c229a
           path: taiwan_brawl_minesweeper
 
       - name: Set up Flutter
