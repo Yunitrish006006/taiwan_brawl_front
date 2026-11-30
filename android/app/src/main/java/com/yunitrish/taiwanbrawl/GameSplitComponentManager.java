@@ -447,8 +447,11 @@ public class GameSplitComponentManager implements DeferredComponentManager {
     // The jniLibs we want are in the splits not the baseDir. These
     // APKs are only searched as a fallback, as base libs generally do not need
     // to be fully path referenced.
-    for (String path : context.getApplicationInfo().splitSourceDirs) {
-      searchFiles.add(new File(path));
+    String[] splitSourceDirs = context.getApplicationInfo().splitSourceDirs;
+    if (splitSourceDirs != null) {
+      for (String path : splitSourceDirs) {
+        searchFiles.add(new File(path));
+      }
     }
 
     while (!searchFiles.isEmpty()) {

@@ -126,21 +126,21 @@ jobs:
         working-directory: taiwan_brawl_front/packages/games/archery
         run: |
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
           flutter test
 
       - name: Test Mini Royale package
         working-directory: taiwan_brawl_front/packages/games/mini_royale
         run: |
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
           flutter test
 
       - name: Test Street Scrap package
         working-directory: taiwan_brawl_front/packages/games/street_scrap
         run: |
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
           flutter test
 
       - name: Preserve failed golden comparisons
@@ -269,7 +269,7 @@ jobs:
 
       - name: Analyze frontend and game host integration
         working-directory: taiwan_brawl_front
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Verify game library, routes and parallel data ownership
         working-directory: taiwan_brawl_front

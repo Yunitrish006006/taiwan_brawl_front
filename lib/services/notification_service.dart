@@ -294,7 +294,7 @@ class NotificationService extends ChangeNotifier with WidgetsBindingObserver {
         return null;
       }
 
-      return _pushProvider.getToken();
+      return await _pushProvider.getToken();
     } catch (error, stackTrace) {
       debugPrint('Push registration failed: $error');
       debugPrintStack(stackTrace: stackTrace);

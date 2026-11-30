@@ -53,6 +53,17 @@ android {
 
     buildTypes {
         release {
+            // Keep the base optimized when Flutter disables its automatic shrink configuration.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            val sdk = Properties().apply {
+                rootProject.file("local.properties").inputStream().use { load(it) }
+            }.getProperty("flutter.sdk")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                file("$sdk/packages/flutter_tools/gradle/flutter_proguard_rules.pro"),
+                file("proguard-rules.pro"),
+            )
             signingConfig = if (hasReleaseKeystore) {
                 signingConfigs.getByName("release")
             } else {
