@@ -1,4 +1,4 @@
-/// Contracts and library settings used before the game is installed.
+// Contracts and library settings used before the game is installed.
 export 'src/mini_royale_module.dart';
 export 'src/gameplay_rules.dart';
 export 'src/gameplay_rules_source.dart';

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -1422,7 +1423,7 @@ class _StreetScrapInventoryPageState extends State<StreetScrapInventoryPage> {
                                   constraints.maxHeight - 12,
                                   960,
                                 ]
-                                .reduce((a, b) => a < b ? a : b)
+                                .reduce(math.min)
                                 .clamp(96, 960)
                                 .toDouble();
                         final gridWidget = SizedBox(
@@ -5992,7 +5993,7 @@ class _StreetScrapInventoryPageState extends State<StreetScrapInventoryPage> {
                     (wideMaterialLayout ? 24 : 16),
                 constraints.maxHeight - 8,
                 960,
-              ].reduce((a, b) => a < b ? a : b).clamp(96, 960).toDouble();
+              ].reduce(math.min).clamp(96, 960).toDouble();
               final showEmptyStreetScene =
                   wideMaterialLayout &&
                   !_materialsExpanded &&
