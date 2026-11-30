@@ -1,4 +1,4 @@
-import 'package:taiwan_brawl_game_mini_royale/taiwan_brawl_game_mini_royale.dart';
+import 'package:taiwan_brawl_game_mini_royale/mini_royale_host.dart';
 
 import '../services/game_library_controller.dart';
 import 'game_module_manifest.dart';

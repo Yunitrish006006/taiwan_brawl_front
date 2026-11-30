@@ -27,7 +27,7 @@ import 'pages/general/auth_page.dart' deferred as auth_page;
 import 'pages/general/splash_page.dart';
 import 'pages/home/home_page.dart';
 import 'pages/profile/profile_page.dart' deferred as profile_page;
-import 'package:taiwan_brawl_game_mini_royale/taiwan_brawl_game_mini_royale.dart'
+import 'package:taiwan_brawl_game_mini_royale/mini_royale_host.dart'
     as mini_royale;
 import 'package:taiwan_brawl_game_street_scrap/street_scrap_localizations.dart'
     as street_scrap_i18n;

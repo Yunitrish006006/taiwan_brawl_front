@@ -94,15 +94,16 @@ class StreetScrapOrder {
     final requiresAcceptance = value['requiresAcceptance'] ?? false;
     final requiredSource = value['requiredSource'];
     final requiredRecipes = value['requiredRecipes'] ?? const [];
+    bool invalidItem(Object? item) => item is! String || !itemIds.contains(item);
     if (id is! String ||
         id.trim().isEmpty ||
         phase is! int ||
         phase < 0 ||
         phase > 5 ||
         accepted is! List ||
-        accepted.any((item) => item is! String || !itemIds.contains(item)) ||
+        accepted.any(invalidItem) ||
         rejected is! List ||
-        rejected.any((item) => item is! String || !itemIds.contains(item)) ||
+        rejected.any(invalidItem) ||
         accepted.toSet().length != accepted.length ||
         rejected.toSet().length != rejected.length ||
         accepted.toSet().intersection(rejected.toSet()).isNotEmpty ||

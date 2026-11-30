@@ -1,5 +1,5 @@
 import '../models/admin_models.dart';
-import 'package:taiwan_brawl_game_mini_royale/taiwan_brawl_game_mini_royale.dart';
+import 'package:taiwan_brawl_game_mini_royale/mini_royale_host.dart';
 import 'admin_remote_source.dart';
 import 'service_utils.dart';
 

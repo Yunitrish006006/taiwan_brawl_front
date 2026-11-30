@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/app_user.dart';
-import 'package:taiwan_brawl_game_mini_royale/taiwan_brawl_game_mini_royale.dart';
+import 'package:taiwan_brawl_game_mini_royale/mini_royale_host.dart';
 import '../../services/admin_service.dart';
 import '../../services/api_client.dart';
 import '../../services/auth_service.dart';

@@ -38,7 +38,8 @@ class _DeferredGameModulePageState extends State<DeferredGameModulePage> {
           ),
         );
       }
-      final t = GameUiSettingsScope.of(context).text;
+      final settings = GameUiSettingsScope.maybeOf(context);
+      String t(String key) => settings?.text(key) ?? key;
       return Scaffold(
         appBar: AppBar(),
         body: Center(

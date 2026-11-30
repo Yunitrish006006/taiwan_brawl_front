@@ -394,6 +394,7 @@ public class GameSplitComponentManager implements DeferredComponentManager {
     try {
       context = context.createPackageContext(context.getPackageName(), 0);
 
+      com.google.android.play.core.splitcompat.SplitCompat.install(context);
       AssetManager assetManager = context.getAssets();
       flutterJNI.updateJavaAssetManager(assetManager, flutterApplicationInfo.flutterAssetsDir);
     } catch (NameNotFoundException e) {

@@ -21,8 +21,10 @@ class ArcheryGamePage extends StatefulWidget {
   State<ArcheryGamePage> createState() => _ArcheryGamePageState();
 }
 
-class _ArcheryGamePageState extends State<ArcheryGamePage>
-    with SingleTickerProviderStateMixin {
+abstract class _AnimatedState<T extends StatefulWidget> extends State<T>
+    with SingleTickerProviderStateMixin<T> {}
+
+class _ArcheryGamePageState extends _AnimatedState<ArcheryGamePage> {
   double bowX = 0.5; // 0..1
   bool bowMovingRight = true;
   int score = 0;

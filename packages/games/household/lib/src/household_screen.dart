@@ -1,3 +1,5 @@
+import '../household_labels.dart';
+export '../household_labels.dart' show householdTitle, householdDescription;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' as ui;
@@ -12,15 +14,6 @@ import 'package:user_ui_settings/user_ui_settings.dart';
 
 import 'household_model.dart';
 part 'resident_details.dart';
-
-String householdTitle(String locale) => locale.toLowerCase().startsWith('en')
-    ? 'Island Household Beta'
-    : '島嶼小屋 Beta';
-
-String householdDescription(String locale) =>
-    locale.toLowerCase().startsWith('en')
-    ? 'Set up a home and see what everyone is doing in real time.'
-    : '決定誰住進小屋，看看大家此刻在做什麼。';
 
 class HouseholdScreen extends StatefulWidget {
   const HouseholdScreen({
@@ -42,8 +35,8 @@ class HouseholdScreen extends StatefulWidget {
   State<HouseholdScreen> createState() => _HouseholdScreenState();
 }
 
-class _HouseholdScreenState extends State<HouseholdScreen>
-    with WidgetsBindingObserver {
+class _HouseholdScreenState extends State<HouseholdScreen> {
+  late final AppLifecycleListener _lifecycle;
   Household? _house;
   HouseholdShare? _share;
   Timer? _timer;
@@ -62,20 +55,19 @@ class _HouseholdScreenState extends State<HouseholdScreen>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
+    _lifecycle = AppLifecycleListener(onStateChange: _onLifecycleChange);
     _load();
     _timer = Timer.periodic(const Duration(seconds: 15), (_) => _tick());
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
+    _lifecycle.dispose();
     _timer?.cancel();
     super.dispose();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
+  void _onLifecycleChange(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _tick();
   }
 

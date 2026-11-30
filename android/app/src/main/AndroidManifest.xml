@@ -13,7 +13,7 @@
         android:name="com.yunitrish.taiwanbrawl.GameSplitApplication"
         android:icon="@mipmap/ic_launcher">
         <meta-data android:name="io.flutter.embedding.android.EnableFlutterGPU" android:value="true" />
-        <meta-data android:name="io.flutter.embedding.engine.deferredcomponents.DeferredComponentManager.loadingUnitMapping" android:value="8:minesweeper,2:,3:,4:,5:,6:,7:,9:,10:,11:,12:"/>
+        <meta-data android:name="io.flutter.embedding.engine.deferredcomponents.DeferredComponentManager.loadingUnitMapping" android:value="9:minesweeper,12:archery,8:household,10:poker_house,11:island_3d,14:street_scrap,13:mini_royale,2:,3:,4:,5:,6:,7:"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

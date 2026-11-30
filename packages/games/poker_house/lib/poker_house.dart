@@ -1,14 +1,9 @@
+import 'poker_house_labels.dart';
+export 'poker_house_labels.dart' show pokerTitle, pokerDescription;
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:user_ui_settings/user_ui_settings.dart';
 import 'round.dart';
-
-bool _english(String locale) => locale.toLowerCase().startsWith('en');
-String pokerTitle(String locale) =>
-    _english(locale) ? 'Island Poker House' : '島嶼撲克屋';
-String pokerDescription(String locale) => _english(locale)
-    ? 'Draw and discard to collect a crew or a triple.'
-    : '摸一張、打一張，搶先湊齊團體或三條。';
 
 class PokerHouse extends StatefulWidget {
   const PokerHouse({super.key, required this.settings});
@@ -23,7 +18,7 @@ class _PokerHouseState extends State<PokerHouse> {
   @override
   Widget build(BuildContext context) {
     final locale = widget.settings.locale;
-    final en = _english(locale);
+    final en = pokerUsesEnglish(locale);
     String t(String zh, String english) => en ? english : zh;
     String crew(Crew c) => en ? c.en : c.zh;
     String seat(int index) =>

@@ -14,7 +14,8 @@ class IslandScenePage extends StatefulWidget {
   State<IslandScenePage> createState() => _IslandScenePageState();
 }
 
-class _IslandScenePageState extends State<IslandScenePage> with WidgetsBindingObserver {
+class _IslandScenePageState extends State<IslandScenePage> {
+  late final AppLifecycleListener _lifecycle;
   final scene = s.Scene();
   late final quay = Quay(scene);
   String feedback = '';
@@ -41,7 +42,7 @@ class _IslandScenePageState extends State<IslandScenePage> with WidgetsBindingOb
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
+    _lifecycle = AppLifecycleListener(onStateChange: _onLifecycleChange);
     loadScene();
   }
 
@@ -54,12 +55,11 @@ class _IslandScenePageState extends State<IslandScenePage> with WidgetsBindingOb
   @override
   void dispose() {
     feedbackTimer?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
+    _lifecycle.dispose();
     super.dispose();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
+  void _onLifecycleChange(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) stick = Offset.zero;
     last = DateTime.now();
   }

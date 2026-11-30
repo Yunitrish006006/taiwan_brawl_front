@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:taiwan_brawl_game_mini_royale/taiwan_brawl_game_mini_royale.dart';
+import 'package:taiwan_brawl_game_mini_royale/mini_royale_host.dart';
 
 import '../../models/friends_models.dart';
 import '../../services/api_client.dart';

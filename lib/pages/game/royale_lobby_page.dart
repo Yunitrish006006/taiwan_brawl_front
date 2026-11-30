@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:taiwan_brawl_game_mini_royale/taiwan_brawl_game_mini_royale.dart'
+import 'package:taiwan_brawl_game_mini_royale/mini_royale_host.dart'
     show MiniRoyaleLocalizations, MiniRoyaleServiceException;
 import 'package:taiwan_brawl_game_mini_royale/royale_lobby_page.dart';
 
@@ -9,7 +9,7 @@ import '../../services/auth_service.dart';
 import '../../services/royale_service.dart';
 import '../../game_modules/mini_royale/arena_host_scope.dart';
 import 'package:taiwan_brawl_game_mini_royale/mini_royale_arena_page.dart'
-    deferred as royale_arena_lib;
+    as royale_arena_lib;
 
 String miniRoyaleLobbyErrorMessage(
   Object error, {
@@ -74,7 +74,6 @@ class RoyaleLobbyPage extends StatelessWidget {
         Navigator.of(context).pushNamed('/game-library');
       },
       onOpenRoom: (roomCode) async {
-        await royale_arena_lib.loadLibrary();
         if (!context.mounted) return;
         await Navigator.of(context).push(
           MaterialPageRoute<void>(

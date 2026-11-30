@@ -51,21 +51,55 @@ loading-units:
       - package:taiwan_brawl/widgets/peer_trust_dialog.dart
   - id: 8
     libraries:
+      - package:taiwan_brawl/game_modules/household_game_page.dart
+      - package:taiwan_brawl_game_household/src/household_model.dart
+      - package:taiwan_brawl_game_household/src/household_screen.dart
+  - id: 9
+    libraries:
       - package:taiwan_brawl/game_modules/minesweeper_game_page.dart
       - package:taiwan_brawl_minesweeper/src/minesweeper_app.dart
       - package:taiwan_brawl_minesweeper/src/minesweeper_game.dart
-  - id: 9
-    libraries:
-      - package:taiwan_brawl_game_mini_royale/mini_royale_arena_page.dart
-      - package:taiwan_brawl_game_mini_royale/src/mini_royale_arena_page.dart
   - id: 10
     libraries:
-      - package:taiwan_brawl_game_mini_royale/royale_deck_page.dart
-      - package:taiwan_brawl_game_mini_royale/src/royale_deck_page.dart
+      - package:taiwan_brawl_game_poker_house/poker_house.dart
+      - package:taiwan_brawl_game_poker_house/round.dart
   - id: 11
     libraries:
-      - package:taiwan_brawl/pages/game/royale_lobby_page.dart
+      - package:island_flutter_scene/island_scene_page.dart
+      - package:island_flutter_scene/quay.dart
+      - package:island_flutter_scene/quay_props.dart
+      - package:island_flutter_scene/quay_bounds.dart
+      - package:island_flutter_scene/quay_ground.dart
+      - package:island_flutter_scene/quay_rocks.dart
+      - package:island_flutter_scene/voxels.dart
+      - package:island_flutter_scene/voxel_materials.dart
+      - package:flutter_scene/src/sky_sources.dart
   - id: 12
+    libraries:
+      - package:taiwan_brawl_game_archery/archery_game_page.dart
+      - package:taiwan_brawl_game_archery/src/archery_localizations.dart
+  - id: 13
+    libraries:
+      - package:taiwan_brawl/game_modules/mini_royale_game_pages.dart
+      - package:taiwan_brawl/pages/game/royale_lobby_page.dart
+      - package:taiwan_brawl_game_mini_royale/src/royale_deck_page.dart
+      - package:taiwan_brawl_game_mini_royale/src/mini_royale_arena_page.dart
+      - package:taiwan_brawl_game_mini_royale/src/royale_lobby_page.dart
+      - package:taiwan_brawl_game_mini_royale/src/host_battle_engine.dart
+      - package:taiwan_brawl_game_mini_royale/src/arena_field_painter.dart
+      - package:taiwan_brawl_game_mini_royale/src/mini_royale_arena_preview.dart
+      - package:taiwan_brawl_game_mini_royale/src/arena_overlay_widgets.dart
+      - package:taiwan_brawl_game_mini_royale/src/arena_tower_token.dart
+      - package:taiwan_brawl_game_mini_royale/src/arena_unit_token.dart
+      - package:taiwan_brawl_game_mini_royale/src/arena_battlefield_canvas.dart
+      - package:taiwan_brawl_game_mini_royale/src/arena_animated_unit_portrait.dart
+      - package:taiwan_brawl_game_mini_royale/src/arena_battle_result_overlay.dart
+      - package:taiwan_brawl_game_mini_royale/src/arena_battlefield_header.dart
+      - package:taiwan_brawl_game_mini_royale/src/arena_battlefield_units.dart
+      - package:taiwan_brawl_game_mini_royale/src/immersive_battle_layout.dart
+      - package:taiwan_brawl_game_mini_royale/src/arena_hand_widgets.dart
+      - package:taiwan_brawl_game_mini_royale/src/room_lobby_panel.dart
+  - id: 14
     libraries:
       - package:taiwan_brawl_game_street_scrap/taiwan_brawl_game_street_scrap.dart
       - package:taiwan_brawl_game_street_scrap/src/street_scrap_search_scene.dart

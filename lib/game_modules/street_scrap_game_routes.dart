@@ -236,6 +236,7 @@ Widget _streetScrapRoute(BuildContext context) {
     rulesetVersion: street_scrap.streetScrapRulesetVersion,
   );
   return DeferredGameModulePage(
+    onDemand: true,
     loadLibrary: street_scrap_page.loadLibrary,
     builder: (_) => Builder(
       builder: (localizedContext) => street_scrap_i18n.StreetScrapLocalizationsScope(

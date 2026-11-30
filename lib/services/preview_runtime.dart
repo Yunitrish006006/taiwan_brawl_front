@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:taiwan_brawl_messaging/taiwan_brawl_messaging.dart';
-import 'package:taiwan_brawl_game_mini_royale/taiwan_brawl_game_mini_royale.dart'
+import 'package:taiwan_brawl_game_mini_royale/mini_royale_host.dart'
     as mini_royale;
 
 import '../config/app_configuration.dart';

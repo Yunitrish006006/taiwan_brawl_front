@@ -22,7 +22,7 @@ if (hasReleaseKeystore) {
 @Suppress("DEPRECATION", "DEPRECATION_ERROR")
 android {
     namespace = "com.yunitrish.taiwanbrawl"
-    dynamicFeatures += setOf(":minesweeper")
+    dynamicFeatures += setOf(":minesweeper", ":archery", ":household", ":poker_house", ":island_3d", ":street_scrap", ":mini_royale")
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -76,3 +76,5 @@ dependencies {
     implementation("com.google.android.play:feature-delivery:2.1.0")
     testImplementation("junit:junit:4.13.2")
 }
+
+apply(from = rootProject.file("game-delivery.gradle"))

@@ -22,6 +22,7 @@ Widget _archeryRoute(BuildContext context) {
     return const GameLibraryPage();
   }
   return DeferredGameModulePage(
+    onDemand: true,
     loadLibrary: archery_page.loadLibrary,
     builder: (pageContext) => archery_page.ArcheryGamePage(
       profileId: pageContext.read<AuthService>().user?.id.toString(),

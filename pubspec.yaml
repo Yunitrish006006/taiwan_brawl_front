@@ -80,6 +80,24 @@ flutter:
     - name: minesweeper
       libraries:
         - package:taiwan_brawl/game_modules/minesweeper_game_page.dart
+    - name: archery
+      libraries:
+        - package:taiwan_brawl_game_archery/archery_game_page.dart
+    - name: household
+      libraries:
+        - package:taiwan_brawl/game_modules/household_game_page.dart
+    - name: poker_house
+      libraries:
+        - package:taiwan_brawl_game_poker_house/poker_house.dart
+    - name: island_3d
+      libraries:
+        - package:island_flutter_scene/island_scene_page.dart
+    - name: street_scrap
+      libraries:
+        - package:taiwan_brawl_game_street_scrap/taiwan_brawl_game_street_scrap.dart
+    - name: mini_royale
+      libraries:
+        - package:taiwan_brawl/game_modules/mini_royale_game_pages.dart
   config:
     enable-swift-package-manager: false
   uses-material-design: true

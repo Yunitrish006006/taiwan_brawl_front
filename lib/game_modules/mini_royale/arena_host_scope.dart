@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
-import 'package:taiwan_brawl_game_mini_royale/taiwan_brawl_game_mini_royale.dart';
+import 'package:taiwan_brawl_game_mini_royale/mini_royale_host.dart';
 
 import '../../services/auth_service.dart';
 import '../../services/friends_overview_sync_service.dart';

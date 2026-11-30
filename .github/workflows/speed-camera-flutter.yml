@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Yunitrish006006/taiwan_brawl_minesweeper
-          ref: a23e3a9505b5593070fc69202de372dced6c229a
+          ref: 3fb48918f25ea15efa56a3c8c0cc09d13ac5f2c5
           path: taiwan_brawl_minesweeper
       - uses: actions/checkout@v4
         with:
@@ -82,7 +82,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Yunitrish006006/taiwan_brawl_minesweeper
-          ref: a23e3a9505b5593070fc69202de372dced6c229a
+          ref: 3fb48918f25ea15efa56a3c8c0cc09d13ac5f2c5
           path: taiwan_brawl_minesweeper
       - uses: actions/setup-java@v4
         if: matrix.platform == 'Android'

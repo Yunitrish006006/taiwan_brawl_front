@@ -33,6 +33,7 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
     final context = tester.element(find.text('Your hand'));
     expect(Theme.of(context).brightness, Brightness.dark);
     expect(MediaQuery.textScalerOf(context).scale(10), 15);

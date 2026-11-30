@@ -1,9 +1,9 @@
-import 'package:taiwan_brawl_game_mini_royale/taiwan_brawl_game_mini_royale.dart';
+import 'package:taiwan_brawl_game_mini_royale/mini_royale_host.dart';
 
 import '../config/app_configuration.dart';
 import 'royale_remote_source.dart';
 
-export 'package:taiwan_brawl_game_mini_royale/taiwan_brawl_game_mini_royale.dart'
+export 'package:taiwan_brawl_game_mini_royale/mini_royale_host.dart'
     show MiniRoyaleService;
 export 'royale_remote_source.dart'
     show RoyaleRemoteSource, RoyaleRoomChannel, RoyaleRoomChannelFactory;

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:taiwan_brawl_game_mini_royale/royale_deck_page.dart'
-    deferred as royale_deck_page;
-import 'package:taiwan_brawl_game_mini_royale/taiwan_brawl_game_mini_royale.dart'
+
+import 'mini_royale_game_pages.dart' deferred as game;
+
+import 'package:taiwan_brawl_game_mini_royale/mini_royale_host.dart'
     as mini_royale;
 
 import '../pages/game/game_library_page.dart';
-import '../pages/game/royale_lobby_page.dart' deferred as royale_lobby_page;
 import '../services/auth_service.dart';
 import '../services/game_library_controller.dart';
 import 'mini_royale_platform_adapters.dart';
@@ -28,8 +28,9 @@ Widget _royaleDeckRoute(BuildContext context) {
       backend: HiveMiniRoyalePlayerDataBackend(),
     ),
     child: DeferredGameModulePage(
-      loadLibrary: royale_deck_page.loadLibrary,
-      builder: (pageContext) => royale_deck_page.RoyaleDeckPage(
+      onDemand: true,
+      loadLibrary: game.loadLibrary,
+      builder: (pageContext) => game.RoyaleDeckPage(
         profileId: pageContext.read<AuthService>().user?.id.toString(),
       ),
     ),
@@ -43,12 +44,13 @@ Widget _royaleLobbyRoute(BuildContext context) {
     return const GameLibraryPage();
   }
   return DeferredGameModulePage(
-    loadLibrary: royale_lobby_page.loadLibrary,
+    onDemand: true,
+    loadLibrary: game.loadLibrary,
     builder: (pageContext) {
       final args =
           ModalRoute.of(pageContext)?.settings.arguments
               as Map<String, dynamic>?;
-      return royale_lobby_page.RoyaleLobbyPage(
+      return game.RoyaleLobbyPage(
         initialHeroId: args?['heroId'] as String?,
         initialHeroName: args?['heroName'] as String?,
       );

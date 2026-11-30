@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:island_flutter_scene/island_scene_page.dart';
+import 'package:island_flutter_scene/island_scene_page.dart' deferred as island;
+
+import 'deferred_game_module_page.dart';
+
 import 'package:taiwan_brawl_game_street_scrap/street_scrap_content.dart'
     as street_scrap;
 
@@ -14,7 +17,11 @@ final streetScrapGameRegistration = GameModuleRegistration(
   ),
   routes: {
     ...streetScrapGameModuleRouteBuilders,
-    '/street-scrap/3d': (_) => const IslandScenePage(),
+    '/street-scrap/3d': (_) => DeferredGameModulePage(
+      onDemand: true,
+      loadLibrary: island.loadLibrary,
+      builder: (_) => island.IslandScenePage(),
+    ),
   },
   homeEntries: const [
     GameModuleHomeEntry(

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:taiwan_brawl_game_mini_royale/taiwan_brawl_game_mini_royale.dart';
+import 'package:taiwan_brawl_game_mini_royale/mini_royale_host.dart';
 
 import '../../services/friends_service.dart';
 import '../../services/game_library_controller.dart';
 import '../../services/royale_service.dart';
 import '../../services/api_client.dart';
-import 'package:taiwan_brawl_game_mini_royale/mini_royale_arena_page.dart'
+import '../mini_royale_game_pages.dart'
     deferred as royale_arena_lib;
 import '../../models/friends_models.dart';
 import 'arena_host_scope.dart';

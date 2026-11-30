@@ -27,4 +27,4 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.4.20" apply false
 }
 
-include(":app", ":minesweeper")
+include(":app", ":minesweeper", ":archery", ":household", ":poker_house", ":island_3d", ":street_scrap", ":mini_royale")

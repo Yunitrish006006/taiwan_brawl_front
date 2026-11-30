@@ -1,5 +1,5 @@
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:taiwan_brawl_game_archery/taiwan_brawl_game_archery.dart';
+import 'package:taiwan_brawl_game_archery/archery_game_module.dart';
 
 /// App-owned Hive adapter for the Archery package's player-data contract.
 class HiveArcheryPlayerDataBackend implements ArcheryPlayerDataBackend {

@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:taiwan_brawl_game_poker_house/poker_house.dart';
+import 'package:taiwan_brawl_game_poker_house/poker_house_labels.dart';
+import 'package:taiwan_brawl_game_poker_house/poker_house.dart'
+    deferred as game;
+
+import 'deferred_game_module_page.dart';
+
 import 'package:user_ui_settings/user_ui_settings.dart';
 
 import 'game_module_home_entry.dart';
@@ -36,5 +41,9 @@ final pokerHouseGameRegistration = GameModuleRegistration(
   ],
 );
 
-Widget _pokerHouseRoute(BuildContext context) =>
-    PokerHouse(settings: GameUiSettingsScope.of(context));
+Widget _pokerHouseRoute(BuildContext context) => DeferredGameModulePage(
+  onDemand: true,
+  loadLibrary: game.loadLibrary,
+  builder: (context) =>
+      game.PokerHouse(settings: GameUiSettingsScope.of(context)),
+);
