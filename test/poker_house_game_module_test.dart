@@ -47,8 +47,10 @@ void main() {
       await tester.tap(action);
       await tester.pumpAndSettle();
     }
-    await tester.ensureVisible(find.text('Play again'));
-    await tester.tap(find.text('Play again'));
+    final replay = find.widgetWithText(FilledButton, 'Play again');
+    await tester.scrollUntilVisible(replay.hitTestable(), 150);
+    await tester.pumpAndSettle();
+    await tester.tap(replay.hitTestable());
     await tester.pumpAndSettle();
     expect(find.text('Choose a card to discard'), findsOneWidget);
   });
