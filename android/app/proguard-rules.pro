@@ -1,4 +1,0 @@
--dontwarn com.google.android.play.core.tasks.**
--keepnames interface io.flutter.embedding.engine.deferredcomponents.DeferredComponentManager
--keep class com.yunitrish.taiwanbrawl.GameSplitApplication { *; }
--keep class com.yunitrish.taiwanbrawl.GameSplitComponentManager { *; }
