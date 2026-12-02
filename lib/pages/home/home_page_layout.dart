@@ -287,35 +287,53 @@ extension _HomePageLayout on _HomePageState {
     SocialUser friend, {
     RoomInviteItem? roomInvite,
   }) {
+    final relation = context.watch<CouplesService?>()?.snapshot?.relationship;
     return _buildDrawerFriendTileFrame(
-      avatar: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          _buildUserAvatar(
-            label: friend.name,
-            avatarUrl: friend.avatarUrl,
-            radius: 18,
-            fallbackBackgroundColor: const Color(0xFF16324F),
-          ),
-          Positioned(
-            right: -1,
-            bottom: -1,
-            child: Container(
-              width: 11,
-              height: 11,
-              decoration: BoxDecoration(
-                color: friend.isOnline
-                    ? const Color(0xFF34C759)
-                    : Colors.grey.shade500,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.6),
+      avatar: InkWell(
+        onTap: context.read<CouplesService?>()?.accountId == null
+            ? null
+            : () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => FriendDetailPage(
+                    friend: friend,
+                    accountId: context.read<CouplesService>().accountId!,
+                  ),
+                ),
+              ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            _buildUserAvatar(
+              label: friend.name,
+              avatarUrl: friend.avatarUrl,
+              radius: 18,
+              fallbackBackgroundColor: const Color(0xFF16324F),
+            ),
+            Positioned(
+              right: -1,
+              bottom: -1,
+              child: Container(
+                width: 11,
+                height: 11,
+                decoration: BoxDecoration(
+                  color: friend.isOnline
+                      ? const Color(0xFF34C759)
+                      : Colors.grey.shade500,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 1.6),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       title: friend.name,
-      subtitle: roomInvite != null
+      subtitle: relation?.partnerUserId == friend.userId
+          ? couplesText(context, 'couples.dayCount', {
+              'days': '${relation!.dayCount(DateTime.now())}',
+            })
+          : roomInvite != null
           ? '${_t.text('Room')} ${roomInvite.roomCode}'
           : _friendStatusText(friend),
       trailingWidth: roomInvite != null ? 72 : 32,
@@ -655,9 +673,12 @@ extension _HomePageLayout on _HomePageState {
     );
   }
 
-  Widget _buildDeckBuilderCard(Map<String, String> t) {
+  Widget _buildCollectionCard(
+    GameModuleHomeCollectionEntry entry,
+    Map<String, String> t,
+  ) {
     return GestureDetector(
-      onTap: () => _openRoute('/royale-deck'),
+      onTap: () => _openRoute(entry.routeName),
       child: Container(
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -680,7 +701,7 @@ extension _HomePageLayout on _HomePageState {
                 ),
               ),
               child: Icon(
-                Icons.style_outlined,
+                entry.icon,
                 color: Theme.of(
                   context,
                 ).colorScheme.onSurface.withValues(alpha: 0.6),
@@ -693,7 +714,7 @@ extension _HomePageLayout on _HomePageState {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    t.text('Mini Royale Deck Builder'),
+                    t.text(entry.titleKey),
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 15,
@@ -702,7 +723,7 @@ extension _HomePageLayout on _HomePageState {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    t.text('Build and manage your decks'),
+                    t.text(entry.descriptionKey),
                     style: TextStyle(
                       color: Theme.of(
                         context,
@@ -726,6 +747,68 @@ extension _HomePageLayout on _HomePageState {
     );
   }
 
+  Widget _buildSpeedCameraCard() {
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: () => _openRoute('/speed-camera'),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF64E2C4).withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.speed_rounded,
+                  color: Color(0xFF43C8AC),
+                  size: 28,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '行車測速提醒',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      '官方測速資料 · GPS 行車模式',
+                      style: TextStyle(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.60),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.50),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPrimaryActionList(
     AppUser user,
     Map<String, String> t, {
@@ -733,6 +816,18 @@ extension _HomePageLayout on _HomePageState {
   }) {
     final showInstallBanner =
         kIsWeb && !installBannerDismissed && _shouldShowInstallBanner();
+    final gameLibrary = context.watch<GameLibraryController>();
+    final gameEntries = homeEntriesForEnabledModules(
+      entries: gameModuleHomeEntries,
+      enabledModuleIds: gameLibrary.enabledModuleIds,
+      moduleIdOf: (entry) => entry.moduleId,
+    );
+    final collectionEntries = homeEntriesForEnabledModules(
+      entries: gameModuleHomeCollections,
+      enabledModuleIds: gameLibrary.enabledModuleIds,
+      moduleIdOf: (entry) => entry.moduleId,
+    );
+    final locale = context.watch<LocaleProvider>().locale;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 48),
       children: [
@@ -793,50 +888,84 @@ extension _HomePageLayout on _HomePageState {
         ),
         const SizedBox(height: 12),
 
-        // 區塊四：Mini Royale 主卡
-        _animatedSection(
-          begin: 0.2,
-          end: 0.65,
-          child: _buildGameModeCard(
-            title: t.text('Mini Royale Lobby Battle'),
-            subtitle: t.text(
-              'Join a lobby, build your strategy and fight to the top.',
+        for (var index = 0; index < gameEntries.length; index++) ...[
+          _animatedSection(
+            begin: 0.2,
+            end: 0.65,
+            child: _buildGameModeCard(
+              title:
+                  gameEntries[index].titleResolver?.call(locale) ??
+                  t.text(gameEntries[index].titleKey),
+              subtitle:
+                  gameEntries[index].descriptionResolver?.call(locale) ??
+                  t.text(gameEntries[index].descriptionKey),
+              tag: gameEntries[index].tag,
+              icon: gameEntries[index].icon,
+              accentColor: gameEntries[index].accentColor,
+              isPrimary: gameEntries[index].isPrimary,
+              onTap: () => _openRoute(gameEntries[index].routeName),
             ),
-            tag: 'MULTIPLAYER',
-            icon: Icons.sports_esports_outlined,
-            accentColor: PsnColors.playstationBlue,
-            isPrimary: true,
-            onTap: () => _openRoute('/royale-lobby'),
           ),
-        ),
-        const SizedBox(height: 12),
+          SizedBox(height: index == gameEntries.length - 1 ? 28 : 12),
+        ],
 
-        // 區塊五：射箭遊戲卡
-        _animatedSection(
-          begin: 0.3,
-          end: 0.75,
-          child: _buildGameModeCard(
-            title: t.text('Archery Game'),
-            subtitle: t.text(
-              'Test your precision in this single-player archery challenge.',
+        if (gameEntries.isEmpty) ...[
+          _animatedSection(
+            begin: 0.45,
+            end: 0.9,
+            child: _buildGameModeCard(
+              title: t.text('Choose games to play'),
+              subtitle: t.text(
+                'Enable games and download optional content in the game library.',
+              ),
+              tag: 'GAME LIBRARY',
+              icon: Icons.apps,
+              accentColor: PsnColors.playstationBlue,
+              isPrimary: true,
+              onTap: () => _openRoute('/game-library'),
             ),
-            tag: 'SOLO',
-            icon: Icons.architecture,
-            accentColor: const Color(0xFF34C759),
-            onTap: () => _openRoute('/archery'),
           ),
-        ),
-        const SizedBox(height: 28),
+          const SizedBox(height: 28),
+        ],
 
-        // 區塊六：收藏標題 + 牌組建造器
+        if (collectionEntries.isNotEmpty) ...[
+          _animatedSection(
+            begin: 0.45,
+            end: 0.9,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'COLLECTION',
+                  style: TextStyle(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.35),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                for (final entry in collectionEntries) ...[
+                  _buildCollectionCard(entry, t),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 48),
+        ],
+
+        // 區塊六點五：行車安全工具
         _animatedSection(
-          begin: 0.45,
-          end: 0.9,
+          begin: 0.55,
+          end: 0.95,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'COLLECTION',
+                'UTILITIES',
                 style: TextStyle(
                   color: Theme.of(
                     context,
@@ -847,11 +976,11 @@ extension _HomePageLayout on _HomePageState {
                 ),
               ),
               const SizedBox(height: 12),
-              _buildDeckBuilderCard(t),
+              _buildSpeedCameraCard(),
             ],
           ),
         ),
-        const SizedBox(height: 48),
+        const SizedBox(height: 30),
 
         // 區塊七：廣告 Banner（iOS / Android only）
         _animatedSection(
@@ -879,6 +1008,11 @@ extension _HomePageLayout on _HomePageState {
           children: [
             _buildDrawerHeader(user),
             _buildDrawerNavigationTile(
+              icon: Icons.sports_esports_outlined,
+              label: _t.text('Game Library'),
+              onTap: () => _openRoute('/game-library', closeDrawer: true),
+            ),
+            _buildDrawerNavigationTile(
               icon: Icons.edit_outlined,
               label: _t.text('Edit Profile'),
               onTap: () => _openRoute('/profile', closeDrawer: true),
@@ -896,6 +1030,28 @@ extension _HomePageLayout on _HomePageState {
                 onTap: () => _openRoute('/admin/roles', closeDrawer: true),
               ),
             _buildDrawerFriendHeader(),
+            Consumer<CouplesService?>(
+              builder: (context, couples, _) {
+                if (couples == null) return const SizedBox.shrink();
+                final relation = couples.snapshot?.relationship;
+                return ListTile(
+                  leading: const Icon(Icons.favorite_outline),
+                  title: Text(
+                    relation == null
+                        ? couplesText(context, 'couples.title')
+                        : couplesText(context, 'couples.dayCount', {
+                            'days': '${relation.dayCount(DateTime.now())}',
+                          }),
+                  ),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          CouplesPage(friends: overview?.friends ?? const []),
+                    ),
+                  ),
+                );
+              },
+            ),
             Expanded(
               child: _buildDrawerFriendList(
                 overview,

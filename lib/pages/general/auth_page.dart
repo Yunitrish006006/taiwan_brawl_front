@@ -9,18 +9,27 @@ import '../../services/api_client.dart';
 import '../../services/auth_service.dart';
 import '../../services/locale_provider.dart';
 import '../../constants/app_constants.dart';
+import '../../config/app_configuration.dart';
 import '../../constants/psn_theme.dart';
 import '../../utils/snackbar.dart';
 import '../../widgets/google_sign_in_web_button.dart';
+import '../social/offline_couple_counter_page.dart';
 
 class AuthPage extends StatefulWidget {
-  const AuthPage({super.key});
+  const AuthPage({super.key, this.configuration});
+
+  final AppConfiguration? configuration;
 
   @override
   State<AuthPage> createState() => _AuthPageState();
 }
 
 class _AuthPageState extends State<AuthPage> {
+  // GoogleSignIn.instance is process-wide. AuthPage can be recreated (for
+  // example after route replacement), but the plugin's initialize() is not
+  // idempotent, so all page instances must share the first initialization.
+  static Future<void>? _googleSignInInitialization;
+
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
 
   StreamSubscription<GoogleSignInAuthenticationEvent>? _googleAuthSubscription;
@@ -43,13 +52,19 @@ class _AuthPageState extends State<AuthPage> {
 
   Future<void> _initializeGoogleSignIn() async {
     final t = context.read<LocaleProvider>().translation;
+    final configuration = widget.configuration ?? AppConfiguration.environment;
     try {
-      await _googleSignIn.initialize(
+      _googleSignInInitialization ??= _googleSignIn.initialize(
         clientId: kIsWeb
-            ? _nonEmptyOrNull(AppConstants.googleWebClientId)
+            ? _nonEmptyOrNull(configuration.googleWebClientId)
             : null,
-        serverClientId: _nonEmptyOrNull(AppConstants.googleServerClientId),
+        // google_sign_in_web rejects serverClientId. The server client ID is
+        // only used by the native Android/iOS implementations.
+        serverClientId: kIsWeb
+            ? null
+            : _nonEmptyOrNull(configuration.googleServerClientId),
       );
+      await _googleSignInInitialization;
 
       _googleAuthSubscription ??= _googleSignIn.authenticationEvents.listen((
         event,
@@ -409,6 +424,21 @@ class _AuthPageState extends State<AuthPage> {
                 frameWidth,
                 useDarkTheme,
               ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed('/speed-camera'),
+                  icon: const Icon(Icons.speed_rounded, size: 19),
+                  label: const Text('免登入使用測速提醒'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF64E2C4),
+                    side: const BorderSide(color: Color(0xFF426B70)),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+              ),
               if (loading) ...[
                 const SizedBox(height: 16),
                 const SizedBox(
@@ -470,6 +500,7 @@ class _AuthPageState extends State<AuthPage> {
           ),
           child: Column(
             children: [
+              const OfflineCoupleCounterEntry(),
               _buildLoginGuide(theme, t),
               _buildAuthCard(theme, t, loading, frameWidth, useDarkTheme),
             ],

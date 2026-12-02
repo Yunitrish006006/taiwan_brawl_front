@@ -1,0 +1,38 @@
+name: taiwan_brawl_game_street_scrap
+description: Street Scrap standalone game module and versioned content contract.
+publish_to: 'none'
+version: 0.1.14
+
+environment:
+  sdk: ^3.11.1
+
+dependencies:
+  audioplayers: ^6.8.1
+  crypto: ^3.0.7
+  file_picker: ^10.3.2
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  assets:
+    - assets/audio/
+    - assets/fallback/
+    - assets/search/
+    - assets/search/coastal_warehouse_v1.png
+    - assets/search/coastal_modular_backdrop_v1.png
+    - assets/search/coastal_modular_shed_v1.png
+    - assets/search/coastal_modular_shelf_v1.png
+    - assets/search/coastal_modular_sky_v1.png
+    - assets/search/coastal_modular_ocean_v1.png
+    - assets/search/coastal_modular_sand_v1.png
+    - assets/search/coastal_modular_palm_v1.png
+    - assets/search/foreground_crate_v3.png
+    - assets/search/foreground_tarp_v3.png
+    - assets/search/foreground_grass_v3.png
+    - resources/data/street-scrap-content-chapters-0-4-v1.json
+    - resources/art/

@@ -1,0 +1,54 @@
+// Keep Flutter's package asset keys identical across bundled and on-demand builds.
+def gameAssets = [
+    household: ['taiwan_brawl_game_household'],
+    island_3d: ['island_flutter_scene', 'flutter_scene'],
+    street_scrap: ['taiwan_brawl_game_street_scrap'],
+]
+def splitBuild = providers.gradleProperty('deferred-components').orNull == 'true'
+
+if (plugins.hasPlugin('com.android.application')) {
+    // Change only Flutter's staged base assets. The compile output is also
+    // the unfiltered input to each feature, and must stay intact.
+    tasks.matching { it.name.startsWith('copyFlutterAssets') }.configureEach { task ->
+        inputs.property('onDemandGameAssets', splitBuild ? gameAssets : [:])
+        if (splitBuild) {
+            doLast {
+                def packagesDir = new File(task.destinationDir.get().asFile, 'flutter_assets/packages')
+                gameAssets.values().flatten().each { name -> project.delete(new File(packagesDir, name)) }
+            }
+        }
+    }
+} else {
+    android {
+        namespace = "com.yunitrish.taiwanbrawl.${project.name}"
+        compileSdk = 36
+        defaultConfig { minSdk = 24 }
+    }
+    dependencies.add('implementation', project(':app'))
+    androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+        def variantName = variant.name
+        def suffix = variantName.capitalize()
+        def sources = android.sourceSets.getByName(variantName)
+        sources.jniLibs.srcDir(layout.buildDirectory.dir("intermediates/flutter/${variantName}/deferred_libs").get().asFile)
+        tasks.matching { it.name == "merge${suffix}JniLibFolders" }.configureEach {
+            dependsOn(":app:compileFlutterBuild${suffix}")
+        }
+        def packages = gameAssets[project.name]
+        if (splitBuild && packages) {
+            def flutterDir = project(':app').layout.buildDirectory.dir("intermediates/flutter/${variantName}").get().asFile
+            def stage = tasks.register("stage${suffix}GameAssets", StageGameAssets) {
+                dependsOn(":app:compileFlutterBuild${suffix}")
+                from(flutterDir) {
+                    packages.each { include "flutter_assets/packages/${it}/**" }
+                }
+                into(outputDirectory)
+            }
+            variant.sources.assets.addGeneratedSourceDirectory(stage) { task -> task.outputDirectory }
+            tasks.matching { it.name == "merge${suffix}Assets" || it.name == "package${suffix}Assets" }.configureEach { dependsOn(stage) }
+        }
+    }
+}
+
+abstract class StageGameAssets extends Sync {
+    @Internal abstract DirectoryProperty getOutputDirectory()
+}

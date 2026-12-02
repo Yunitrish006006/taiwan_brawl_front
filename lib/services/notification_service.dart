@@ -1,153 +1,70 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:flutter/widgets.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:taiwan_brawl_messaging/taiwan_brawl_messaging.dart';
+import 'package:user_notification_system/user_notification_system.dart';
 
 import '../models/app_user.dart';
-import '../models/chat_models.dart';
-import 'api_client.dart';
 import 'auth_service.dart';
-import 'local_chat_repository.dart';
+import 'legacy_installation_store.dart';
+import 'legacy_pending_message_adapter.dart';
+import 'messaging_core_service.dart';
+import 'notification_remote_source.dart';
+import 'pending_notification_source.dart';
+import 'push_provider.dart';
 
-class PushConfiguration {
-  const PushConfiguration({
-    required this.fcmEnabled,
-    required this.fcmDeliveryEnabled,
-    required this.enabledPlatforms,
-    required this.projectId,
-    required this.apiKey,
-    required this.appId,
-    required this.messagingSenderId,
-    required this.webVapidKey,
-    this.authDomain,
-    this.storageBucket,
-    this.measurementId,
-    this.iosBundleId,
-  });
-
-  final bool fcmEnabled;
-  final bool fcmDeliveryEnabled;
-  final List<String> enabledPlatforms;
-  final String? projectId;
-  final String? apiKey;
-  final String? appId;
-  final String? messagingSenderId;
-  final String? webVapidKey;
-  final String? authDomain;
-  final String? storageBucket;
-  final String? measurementId;
-  final String? iosBundleId;
-
-  bool get hasFirebaseOptions {
-    return _hasText(projectId) &&
-        _hasText(apiKey) &&
-        _hasText(appId) &&
-        _hasText(messagingSenderId);
-  }
-
-  bool isEnabledForPlatform(String? platform) {
-    if (!fcmEnabled || !fcmDeliveryEnabled || !hasFirebaseOptions) {
-      return false;
-    }
-    if (platform == null || !enabledPlatforms.contains(platform)) {
-      return false;
-    }
-    if (platform == 'web' && !_hasText(webVapidKey)) {
-      return false;
-    }
-    return true;
-  }
-
-  FirebaseOptions toFirebaseOptions() {
-    return FirebaseOptions(
-      apiKey: apiKey!.trim(),
-      appId: appId!.trim(),
-      messagingSenderId: messagingSenderId!.trim(),
-      projectId: projectId!.trim(),
-      authDomain: _nullIfBlank(authDomain),
-      storageBucket: _nullIfBlank(storageBucket),
-      measurementId: _nullIfBlank(measurementId),
-      iosBundleId: _nullIfBlank(iosBundleId),
-    );
-  }
-
-  static PushConfiguration? fromJson(Map<String, dynamic>? json) {
-    if (json == null) {
-      return null;
-    }
-
-    final fcm = json['fcm'] is Map<String, dynamic>
-        ? json['fcm'] as Map<String, dynamic>
-        : const <String, dynamic>{};
-    final platforms = json['enabledPlatforms'] is List
-        ? (json['enabledPlatforms'] as List)
-              .whereType<String>()
-              .map((value) => value.trim().toLowerCase())
-              .where((value) => value.isNotEmpty)
-              .toSet()
-              .toList()
-        : const <String>[];
-
-    return PushConfiguration(
-      fcmEnabled: fcm['enabled'] == true,
-      fcmDeliveryEnabled: json['deliveryEnabled'] == true,
-      enabledPlatforms: platforms,
-      projectId: _readString(fcm['projectId']),
-      apiKey: _readString(fcm['apiKey']),
-      appId: _readString(fcm['appId']),
-      messagingSenderId: _readString(fcm['messagingSenderId']),
-      webVapidKey: _readString(fcm['webVapidKey']),
-      authDomain: _readString(fcm['authDomain']),
-      storageBucket: _readString(fcm['storageBucket']),
-      measurementId: _readString(fcm['measurementId']),
-      iosBundleId: _readString(fcm['iosBundleId']),
-    );
-  }
-
-  static bool _hasText(String? value) => (value ?? '').trim().isNotEmpty;
-
-  static String? _readString(Object? value) {
-    final text = (value as String?)?.trim();
-    return (text ?? '').isEmpty ? null : text;
-  }
-
-  static String? _nullIfBlank(String? value) {
-    final text = value?.trim();
-    return (text ?? '').isEmpty ? null : text;
-  }
-}
-
-class NotificationService extends ChangeNotifier {
-  NotificationService(this._apiClient, {LocalChatRepository? localRepository})
-    : _localRepository = localRepository ?? LocalChatRepository();
+class NotificationService extends ChangeNotifier with WidgetsBindingObserver {
+  NotificationService({
+    required LegacyPendingMessageAdapter legacyPendingMessages,
+    required MessagingCoreService messagingCore,
+    required EventAuthenticator? remoteAuthenticator,
+    required CredentialStore credentials,
+    required LegacyInstallationStore legacyInstallationStore,
+    required NotificationPushProvider pushProvider,
+    required PendingNotificationSource pendingNotificationSource,
+    required NotificationRemoteSource remoteSource,
+    this.conversationEncryptor,
+    this.deviceId,
+  }) : _legacyPendingMessages = legacyPendingMessages,
+       _messagingCore = messagingCore,
+       _remoteAuthenticator = remoteAuthenticator,
+       _credentials = credentials,
+       _legacyInstallationStore = legacyInstallationStore,
+       _pushProvider = pushProvider,
+       _pendingNotificationSource = pendingNotificationSource,
+       _remoteSource = remoteSource;
 
   static const Duration _pollInterval = Duration(seconds: 2);
-  static const String _metaBoxName = 'app_meta';
   static const String _installationIdKey = 'push.installation_id';
 
-  final ApiClient _apiClient;
-  final LocalChatRepository _localRepository;
+  final NotificationRemoteSource _remoteSource;
+  final LegacyPendingMessageAdapter _legacyPendingMessages;
+  final MessagingCoreService _messagingCore;
+  final EventAuthenticator? _remoteAuthenticator;
+  final CredentialStore _credentials;
+  final LegacyInstallationStore _legacyInstallationStore;
+  final NotificationPushProvider _pushProvider;
+  final PendingNotificationSource _pendingNotificationSource;
+  final ConversationEncryptor? conversationEncryptor;
+  final String? deviceId;
 
   Future<void> _syncQueue = Future.value();
   Timer? _pollTimer;
-  StreamSubscription<RemoteMessage>? _foregroundMessageSubscription;
-  StreamSubscription<RemoteMessage>? _messageOpenedSubscription;
-  StreamSubscription<String>? _tokenRefreshSubscription;
   bool _pollInFlight = false;
   bool _didSyncLoggedOutState = false;
-  bool _platformHooksInitialized = false;
-  bool _firebaseInitialized = false;
+  bool _pushProviderInitialized = false;
   bool _pushConfigLoaded = false;
+  bool _observingLifecycle = false;
   bool _canRequestWebPushPermission = kIsWeb;
-  PushConfiguration? _pushConfiguration;
+  PushProviderConfiguration? _pushConfiguration;
   int? _currentUserId;
   int? _registeredPushUserId;
   int? _activeConversationUserId;
   int? _pendingConversationUserId;
+  bool _pendingConversationFromPush = false;
   String? _currentUserLocale;
   String? _installationId;
 
@@ -156,13 +73,37 @@ class NotificationService extends ChangeNotifier {
   bool get canRequestWebPushPermission =>
       kIsWeb && _canRequestWebPushPermission;
 
-  Future<void> initialize() async {}
+  /// Mobile platforms need an explicit in-app entry point to trigger the
+  /// native permission dialog. Web keeps its existing permission prompt flow.
+  bool get canRequestPushPermission => !kIsWeb && _currentUserId != null;
+
+  Future<void> initialize() async {
+    WidgetsBinding.instance.addObserver(this);
+    _observingLifecycle = true;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (_currentUserId != null) {
+        _startPolling();
+        unawaited(_pollPending());
+      }
+      return;
+    }
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _stopPolling();
+    }
+  }
 
   void clearPendingConversationUserId() {
     if (_pendingConversationUserId == null) {
       return;
     }
     _pendingConversationUserId = null;
+    _pendingConversationFromPush = false;
     notifyListeners();
   }
 
@@ -186,6 +127,7 @@ class NotificationService extends ChangeNotifier {
       _registeredPushUserId = null;
       _activeConversationUserId = null;
       _pendingConversationUserId = null;
+      _pendingConversationFromPush = false;
       _stopPolling();
       if (!_didSyncLoggedOutState) {
         await unregisterCurrentDevice();
@@ -201,6 +143,10 @@ class NotificationService extends ChangeNotifier {
     final didSwitchUser = _currentUserId != user.id;
     _currentUserId = user.id;
     _currentUserLocale = user.locale;
+    if (didSwitchUser) {
+      _pendingConversationUserId = null;
+      _pendingConversationFromPush = false;
+    }
     _startPolling();
 
     if (_registeredPushUserId != user.id) {
@@ -212,7 +158,6 @@ class NotificationService extends ChangeNotifier {
       return;
     }
 
-    _pendingConversationUserId = null;
     await _pollPending();
   }
 
@@ -223,8 +168,7 @@ class NotificationService extends ChangeNotifier {
 
     _activeConversationUserId = friendId;
     if (friendId != null && _pendingConversationUserId == friendId) {
-      _pendingConversationUserId = null;
-      notifyListeners();
+      clearPendingConversationUserId();
     }
   }
 
@@ -236,7 +180,7 @@ class NotificationService extends ChangeNotifier {
     }
 
     try {
-      await _apiClient.postJson('/api/notifications/unregister', {
+      await _remoteSource.unregisterDevice({
         'installationId': installationId,
         'platform': platform,
       });
@@ -247,88 +191,42 @@ class NotificationService extends ChangeNotifier {
 
     try {
       final config = await _loadPushConfiguration();
-      if (config != null && config.hasFirebaseOptions) {
-        await _ensureFirebaseInitialized(config);
-        await FirebaseMessaging.instance.deleteToken();
+      if (config != null && _pushProvider.canDeleteToken(config)) {
+        await _ensurePushProviderInitialized(config);
+        await _pushProvider.deleteToken();
       }
     } catch (_) {
       // Best effort only.
     }
   }
 
-  Future<void> _ensureFirebaseInitialized(PushConfiguration config) async {
-    if (_firebaseInitialized) {
+  Future<void> _ensurePushProviderInitialized(
+    PushProviderConfiguration config,
+  ) async {
+    if (_pushProviderInitialized) {
       return;
     }
-
-    if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp(options: config.toFirebaseOptions());
-    }
-    _firebaseInitialized = true;
-
-    try {
-      await FirebaseMessaging.instance.setAutoInitEnabled(true);
-    } catch (_) {
-      // Unsupported on some platforms.
-    }
-
-    if (!kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.iOS ||
-            defaultTargetPlatform == TargetPlatform.macOS)) {
-      await FirebaseMessaging.instance
-          .setForegroundNotificationPresentationOptions(
-            alert: true,
-            badge: true,
-            sound: true,
-          );
-    }
-
-    await _ensurePlatformHooksInitialized();
-  }
-
-  Future<void> _ensurePlatformHooksInitialized() async {
-    if (_platformHooksInitialized) {
-      return;
-    }
-    _platformHooksInitialized = true;
 
     if (kIsWeb) {
       _handleOpenedConversationUserId(
-        _readInt(Uri.base.queryParameters['conversationUserId']),
+        PushConversationIntent.fromUri(Uri.base)?.userId,
       );
     }
-
-    try {
-      final initialMessage = await FirebaseMessaging.instance
-          .getInitialMessage();
-      _handleRemoteMessage(initialMessage);
-    } catch (error, stackTrace) {
-      debugPrint('Read initial FCM notification failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
-    }
-
-    _messageOpenedSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
-      _handleRemoteMessage,
+    await _pushProvider.initialize(
+      configuration: config,
+      showForegroundNotifications: !kIsWeb,
+      onMessageOpened: _handleRemoteMessage,
+      onForegroundMessage: _handleRemoteMessage,
+      onTokenRefresh: _handleTokenRefresh,
     );
-    _foregroundMessageSubscription = FirebaseMessaging.onMessage.listen(
-      _handleRemoteMessage,
-    );
-    _tokenRefreshSubscription = FirebaseMessaging.instance.onTokenRefresh
-        .listen(_handleTokenRefresh);
+    _pushProviderInitialized = true;
   }
 
-  void _handleRemoteMessage(RemoteMessage? message) {
-    if (message == null) {
-      return;
-    }
+  void _handleRemoteMessage(PushMessage message) {
     _handleOpenedConversationUserId(
-      _readInt(
-        message.data['conversationUserId'] ??
-            message.data['senderId'] ??
-            message.data['conversation_user_id'] ??
-            message.data['sender_id'],
-      ),
+      PushConversationIntent.fromPayload(message.data)?.userId,
     );
+    unawaited(_pollPending());
   }
 
   void _handleOpenedConversationUserId(int? conversationUserId) {
@@ -338,6 +236,7 @@ class NotificationService extends ChangeNotifier {
     if (_activeConversationUserId == conversationUserId) {
       return;
     }
+    _pendingConversationFromPush = true;
     if (_pendingConversationUserId == conversationUserId) {
       return;
     }
@@ -348,19 +247,25 @@ class NotificationService extends ChangeNotifier {
   Future<void> _registerCurrentDevice(AppUser user) async {
     final platform = _currentPushPlatform;
     final config = await _loadPushConfiguration();
-    if (config == null || !config.isEnabledForPlatform(platform)) {
+    if (config == null ||
+        !_pushProvider.isEnabledForPlatform(config, platform)) {
       _setCanRequestWebPushPermission(false);
       return;
     }
 
-    await _ensureFirebaseInitialized(config);
-    final token = await _requestFcmToken(config);
+    try {
+      await _ensurePushProviderInitialized(config);
+    } on Object catch (error) {
+      debugPrint('Push provider initialization failed: ${error.runtimeType}');
+      return;
+    }
+    final token = await _requestPushToken();
     if ((token ?? '').isEmpty) {
       await unregisterCurrentDevice();
       return;
     }
 
-    await _registerFcmToken(
+    await _registerPushToken(
       token!.trim(),
       platform: platform!,
       locale: user.locale,
@@ -374,51 +279,41 @@ class NotificationService extends ChangeNotifier {
       return;
     }
 
-    await _registerFcmToken(
+    await _registerPushToken(
       token.trim(),
       platform: platform,
       locale: _currentUserLocale,
     );
   }
 
-  Future<String?> _requestFcmToken(PushConfiguration config) async {
+  Future<String?> _requestPushToken() async {
     try {
-      final settings = await FirebaseMessaging.instance.requestPermission(
-        alert: true,
-        announcement: false,
-        badge: true,
-        carPlay: false,
-        criticalAlert: false,
-        provisional: false,
-        sound: true,
-      );
-      _updateWebPermissionPrompt(settings);
-      if (!_isPermissionUsable(settings.authorizationStatus)) {
+      final permission = await _pushProvider.requestPermission();
+      _updateWebPermissionPrompt(permission);
+      if (!_isPermissionUsable(permission.status)) {
         return null;
       }
 
-      return FirebaseMessaging.instance.getToken(
-        vapidKey: kIsWeb ? config.webVapidKey?.trim() : null,
-      );
+      return await _pushProvider.getToken();
     } catch (error, stackTrace) {
-      debugPrint('FCM registration failed: $error');
+      debugPrint('Push registration failed: $error');
       debugPrintStack(stackTrace: stackTrace);
       return null;
     }
   }
 
-  bool _isPermissionUsable(AuthorizationStatus status) {
-    return status == AuthorizationStatus.authorized ||
-        status == AuthorizationStatus.provisional;
+  bool _isPermissionUsable(PushAuthorizationStatus status) {
+    return status == PushAuthorizationStatus.authorized ||
+        status == PushAuthorizationStatus.provisional;
   }
 
-  void _updateWebPermissionPrompt(NotificationSettings? settings) {
+  void _updateWebPermissionPrompt(PushPermissionResult? settings) {
     if (!kIsWeb) {
       return;
     }
     final canRequest =
         settings == null ||
-        settings.authorizationStatus == AuthorizationStatus.notDetermined;
+        settings.status == PushAuthorizationStatus.notDetermined;
     _setCanRequestWebPushPermission(canRequest);
   }
 
@@ -433,7 +328,7 @@ class NotificationService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _registerFcmToken(
+  Future<void> _registerPushToken(
     String token, {
     required String platform,
     required String? locale,
@@ -446,38 +341,46 @@ class NotificationService extends ChangeNotifier {
     final packageInfo = await _loadPackageInfo();
 
     try {
-      await _apiClient.postJson('/api/notifications/register', {
+      await _remoteSource.registerDevice({
         'installationId': installationId,
         'platform': platform,
         'token': token,
         'locale': locale,
         'appVersion': packageInfo,
         'userAgent': _platformUserAgent,
-        'provider': 'fcm',
+        'provider': _pushProvider.providerId,
       });
     } catch (error, stackTrace) {
-      debugPrint('Register FCM device failed: $error');
+      debugPrint('Register push device failed: $error');
       debugPrintStack(stackTrace: stackTrace);
     }
   }
 
-  Future<void> requestPushPermission(AppUser user) async {
+  Future<bool> requestPushPermission(AppUser user) async {
     _registeredPushUserId = null;
+    final config = await _loadPushConfiguration();
+    if (config == null ||
+        !_pushProvider.isEnabledForPlatform(config, _currentPushPlatform)) {
+      notifyListeners();
+      return false;
+    }
     await _registerCurrentDevice(user);
     _registeredPushUserId = user.id;
     notifyListeners();
+    return true;
   }
 
-  Future<PushConfiguration?> _loadPushConfiguration() async {
+  Future<PushProviderConfiguration?> _loadPushConfiguration() async {
     if (_pushConfigLoaded) {
       return _pushConfiguration;
     }
     _pushConfigLoaded = true;
 
     try {
-      final response = await _apiClient.getJson('/api/notifications/config');
-      _pushConfiguration = PushConfiguration.fromJson(
-        response['config'] as Map<String, dynamic>?,
+      final response = await _remoteSource.loadConfiguration();
+      final raw = response['config'];
+      _pushConfiguration = _pushProvider.parseConfiguration(
+        raw is Map ? Map<String, dynamic>.from(raw) : null,
       );
     } catch (error, stackTrace) {
       debugPrint('Load push config failed: $error');
@@ -493,15 +396,27 @@ class NotificationService extends ChangeNotifier {
       return _installationId;
     }
 
-    final box = await Hive.openBox(_metaBoxName);
-    final stored = (box.get(_installationIdKey) as String?)?.trim();
+    final stored = (await _credentials.read(_installationIdKey))?.trim();
     if ((stored ?? '').isNotEmpty) {
       _installationId = stored;
       return stored;
     }
 
+    // Migrate installations created before CredentialStore was introduced.
+    try {
+      final legacy = (await _legacyInstallationStore.readInstallationId())
+          ?.trim();
+      if ((legacy ?? '').isNotEmpty) {
+        await _credentials.write(_installationIdKey, legacy!);
+        _installationId = legacy;
+        return legacy;
+      }
+    } catch (_) {
+      // A missing legacy Hive adapter must not block identity creation.
+    }
+
     final generated = _generateInstallationId();
-    await box.put(_installationIdKey, generated);
+    await _credentials.write(_installationIdKey, generated);
     _installationId = generated;
     return generated;
   }
@@ -575,70 +490,101 @@ class NotificationService extends ChangeNotifier {
 
     _pollInFlight = true;
     try {
-      final response = await _apiClient.getJson('/api/chat/dm/pending');
-      final rawMessages = response['messages'];
-      if (rawMessages is! List || rawMessages.isEmpty) {
-        return;
-      }
-
-      final ackIds = <int>[];
-      int? nextConversationUserId;
-
-      for (final rawItem in rawMessages) {
-        if (rawItem is! Map) {
-          continue;
-        }
-
-        final item = Map<String, dynamic>.from(rawItem);
-        final senderId = _readInt(item['senderId'] ?? item['sender_id']);
-        if (senderId == null) {
-          continue;
-        }
-
-        if (_activeConversationUserId != null &&
-            senderId == _activeConversationUserId) {
-          continue;
-        }
-
-        final pendingId = _readInt(item['id']);
-        final type = (item['type'] as String? ?? 'message').trim();
-
-        if (type == 'recall') {
-          final messageKey = (item['text'] as String? ?? '').trim();
-          if (messageKey.isNotEmpty) {
-            await _localRepository.markRecalled(selfId, senderId, messageKey);
-          }
-          if (pendingId != null) {
-            ackIds.add(pendingId);
-          }
-          continue;
-        }
-
-        final message = ChatMessage.fromJson(item);
-        await _localRepository.saveMessage(selfId, message);
-        if (message.pendingId != null) {
-          ackIds.add(message.pendingId!);
-        } else if (pendingId != null) {
-          ackIds.add(pendingId);
-        }
-        nextConversationUserId ??= senderId;
-      }
-
-      if (ackIds.isNotEmpty) {
-        await _apiClient.postJson('/api/chat/dm/ack', {'ids': ackIds});
-      }
-
-      if (nextConversationUserId != null &&
-          _pendingConversationUserId != nextConversationUserId) {
-        _pendingConversationUserId = nextConversationUserId;
-        notifyListeners();
-      }
+      await _pendingNotificationSource.poll(
+        selfId: selfId,
+        activeConversationUserId: _activeConversationUserId,
+        deviceId: deviceId,
+        onItem: (item) => _handlePendingNotificationItem(item, selfId),
+      );
     } catch (error, stackTrace) {
       debugPrint('Notification poll failed: $error');
       debugPrintStack(stackTrace: stackTrace);
     } finally {
       _pollInFlight = false;
     }
+  }
+
+  Future<Iterable<int>> _handlePendingNotificationItem(
+    Map<String, dynamic> item,
+    int selfId,
+  ) async {
+    final senderId = _readInt(item['senderId'] ?? item['sender_id']);
+    if (senderId == null) return const [];
+
+    final pendingId = _readInt(item['id']);
+    final type = (item['type'] as String? ?? 'message').trim();
+    final ackIds = <int>[];
+
+    var event = _pendingNotificationSource.eventFromPendingRow(
+      item,
+      selfId: selfId,
+      friendId: senderId,
+    );
+    if (event != null) {
+      final encryptedBody = event.encryptedBody;
+      if (encryptedBody != null) {
+        final encryptor = conversationEncryptor;
+        if (encryptor == null) return ackIds;
+        try {
+          event = event.withBody(
+            await encryptor.decrypt(
+              conversationId: event.conversationId,
+              body: encryptedBody,
+            ),
+          );
+        } catch (_) {
+          // Keep the encrypted row pending until the key is available.
+          return ackIds;
+        }
+      }
+      final accepted = await _messagingCore.acceptRemote(
+        event,
+        authenticator: _remoteAuthenticator,
+      );
+      if (!accepted) {
+        if (_messagingCore.canDurablyRecordConflicts && pendingId != null) {
+          ackIds.add(pendingId);
+        }
+        return ackIds;
+      }
+      if (event.type != MessageEventType.created) {
+        if (_messagingCore.storageStatus.isDurable && pendingId != null) {
+          ackIds.add(pendingId);
+        }
+        return ackIds;
+      }
+      final hasEnvelope =
+          item['event_id'] != null &&
+          item['message_id'] != null &&
+          item['event_type'] != null;
+      if (hasEnvelope) {
+        if (_messagingCore.storageStatus.isDurable && pendingId != null) {
+          ackIds.add(pendingId);
+        }
+        _setPendingConversation(senderId);
+        return ackIds;
+      }
+    }
+
+    final legacyResult = await _legacyPendingMessages.apply(
+      item,
+      selfId: selfId,
+      friendId: senderId,
+      type: type,
+      pendingId: pendingId,
+    );
+    ackIds.addAll(legacyResult.acknowledgedIds);
+    if (legacyResult.opensConversation) _setPendingConversation(senderId);
+    return ackIds;
+  }
+
+  void _setPendingConversation(int senderId) {
+    if (_pendingConversationFromPush ||
+        _pendingConversationUserId == senderId) {
+      return;
+    }
+    _pendingConversationUserId = senderId;
+    notifyListeners();
   }
 
   int? _readInt(Object? value) {
@@ -653,10 +599,12 @@ class NotificationService extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_observingLifecycle) {
+      WidgetsBinding.instance.removeObserver(this);
+    }
     _stopPolling();
-    unawaited(_foregroundMessageSubscription?.cancel());
-    unawaited(_messageOpenedSubscription?.cancel());
-    unawaited(_tokenRefreshSubscription?.cancel());
+    _pendingNotificationSource.dispose();
+    unawaited(_pushProvider.dispose());
     super.dispose();
   }
 }

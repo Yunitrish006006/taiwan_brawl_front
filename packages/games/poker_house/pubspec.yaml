@@ -1,0 +1,20 @@
+name: taiwan_brawl_game_poker_house
+description: Poker House game module for Taiwan Brawl.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.11.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  user_ui_settings:
+    path: ../../../../user_ui_settings
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

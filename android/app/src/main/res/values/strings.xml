@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">鬼島亂鬥</string>
+  <string name="app_name">鬼島亂鬥</string>
+  <string name="minesweeperName">minesweeper</string>
+  <string name="archeryName">archery</string>
+  <string name="householdName">household</string>
+  <string name="poker_houseName">poker_house</string>
+  <string name="island_3dName">island_3d</string>
+  <string name="street_scrapName">street_scrap</string>
+  <string name="mini_royaleName">mini_royale</string>
 </resources>
