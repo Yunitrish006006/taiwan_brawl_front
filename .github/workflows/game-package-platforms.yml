@@ -592,7 +592,8 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          # The release lint parser calls java.util.List.removeLast().
+          java-version: '21'
 
       - name: Install Linux desktop build dependencies
         if: matrix.install_linux_deps == true
