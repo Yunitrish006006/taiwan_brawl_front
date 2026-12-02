@@ -627,7 +627,7 @@ jobs:
               build
           elif [[ "$BUILD_TARGET" == "android" ]]; then
             flutter build apk --debug
-            flutter build appbundle --release --no-pub
+            flutter build appbundle --release
             python3 tool/verify_game_bundle.py
           elif [[ "$BUILD_TARGET" == "web" ]]; then
             bash tool/build_web.sh
