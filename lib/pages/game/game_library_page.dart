@@ -36,6 +36,7 @@ class _GameLibraryPageState extends State<GameLibraryPage>
   final _removalErrors = <String>{};
   Timer? _removalTimer;
   bool _checkingRemovals = false;
+  bool _removalStatusLoaded = false;
   final _states = <String, Map<dynamic, dynamic>>{};
   bool get _android =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -92,6 +93,7 @@ class _GameLibraryPageState extends State<GameLibraryPage>
       final pending = List<String>.from(status['pending'] as List);
       final removed = List<String>.from(status['removed'] as List);
       setState(() {
+        _removalStatusLoaded = true;
         _installed
           ..clear()
           ..addAll(installed);
@@ -404,6 +406,9 @@ class _GameLibraryPageState extends State<GameLibraryPage>
         leading: const Icon(Icons.check_circle_outline),
         title: Text(t.text('Game files removed')),
       );
+    }
+    if (_removalStatusLoaded && !modules.any(_installed.contains)) {
+      return ListTile(dense: true, title: Text(t.text('Game not installed')));
     }
     return const SizedBox.shrink();
   }
