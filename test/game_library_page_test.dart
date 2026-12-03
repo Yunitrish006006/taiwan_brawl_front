@@ -62,6 +62,7 @@ void main() {
   final installed = <String>{};
   final pendingRemoval = <String>{};
   final removed = <String>{};
+  final sessions = <Map<String, dynamic>>[];
   var pendingDownload = false;
   var uninstallFails = false;
   final removals = <List<String>>[];
@@ -71,6 +72,7 @@ void main() {
     installed.clear();
     pendingRemoval.clear();
     removed.clear();
+    sessions.clear();
     pendingDownload = false;
     uninstallFails = false;
     removals.clear();
@@ -78,9 +80,13 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(downloadChannel, (call) async {
           if (call.method == 'installed') return installed.toList();
-          if (call.method == 'sessions') return <Object>[];
+          if (call.method == 'sessions') return sessions;
           if (call.method == 'removalStatus') {
-            final completed = pendingRemoval.difference(installed);
+            final active = sessions
+                .where((session) => const {1, 2, 3, 4, 8, 9}.contains(session['status']))
+                .expand((session) => List<String>.from(session['modules'] as List))
+                .toSet();
+            final completed = pendingRemoval.difference(installed).difference(active);
             pendingRemoval.removeAll(completed);
             removed.addAll(completed);
             return {'installed': installed.toList(), 'pending': pendingRemoval.toList(), 'removed': removed.toList()};
@@ -588,6 +594,32 @@ void main() {
       catalog: bundledGameCatalog,
       store: _MemoryGameLibraryStore(),
     );
+    await library.initialize();
+    final locale = LocaleProvider(defaultLocale: 'en', translationResolver: (_) => const {});
+    final cache = BattleAnimationCacheService(
+      store: _MemoryAnimationCacheStore(),
+      remoteSource: _EmptyAnimationRemoteSource(),
+    );
+    addTearDown(locale.dispose);
+    addTearDown(cache.dispose);
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<GameLibraryController>.value(value: library),
+        ChangeNotifierProvider<LocaleProvider>.value(value: locale),
+        ChangeNotifierProvider<BattleAnimationCacheService>.value(value: cache),
+      ],
+      child: const MaterialApp(home: GameLibraryPage()),
+    ));
+    await tester.pumpAndSettle();
+    expect(removals.single, ['archery']);
+    expect(find.text('Waiting for Google Play to remove game files'), findsOneWidget);
+  });
+
+  testWidgets('reconciles an active download for a previously disabled game', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    sessions.add({'modules': ['archery'], 'status': 2, 'downloaded': 10, 'total': 100});
+    final library = GameLibraryController(catalog: bundledGameCatalog, store: _MemoryGameLibraryStore());
     await library.initialize();
     final locale = LocaleProvider(defaultLocale: 'en', translationResolver: (_) => const {});
     final cache = BattleAnimationCacheService(

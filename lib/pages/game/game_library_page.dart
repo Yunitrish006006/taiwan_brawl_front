@@ -120,7 +120,18 @@ class _GameLibraryPageState extends State<GameLibraryPage>
           if (!mounted) break;
           if (!library.isModuleEnabled(entry.key) &&
               !_busy.contains(entry.key) &&
-              entry.value.any(_installed.contains) &&
+              entry.value.any(
+                (module) =>
+                    _installed.contains(module) ||
+                    const {
+                      1,
+                      2,
+                      3,
+                      4,
+                      8,
+                      9,
+                    }.contains(_states[module]?['status']),
+              ) &&
               !entry.value.any(_pendingRemoval.contains)) {
             await _requestRemoval(entry.key);
           }
