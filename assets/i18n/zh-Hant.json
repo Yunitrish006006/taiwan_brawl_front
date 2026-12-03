@@ -537,5 +537,8 @@
   "Confirm download on Google Play": "請在 Google Play 確認下載",
   "Installing": "安裝中",
   "Downloading": "下載中",
-  "Google Play will remove the game files in the background.": "Google Play 將在背景移除遊戲檔案。"
+  "Google Play will remove the game files in the background.": "Google Play 將在背景移除遊戲檔案。",
+  "Could not request removal": "無法提出移除要求",
+  "Waiting for Google Play to remove game files": "等待 Google Play 移除遊戲檔案",
+  "Game files removed": "遊戲檔案已移除"
 }

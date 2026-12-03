@@ -537,5 +537,8 @@
   "Confirm download on Google Play": "Google Play でダウンロードを確認してください",
   "Installing": "インストール中",
   "Downloading": "ダウンロード中",
-  "Google Play will remove the game files in the background.": "Google Play がバックグラウンドでゲームファイルを削除します。"
+  "Google Play will remove the game files in the background.": "Google Play がバックグラウンドでゲームファイルを削除します。",
+  "Could not request removal": "削除をリクエストできませんでした",
+  "Waiting for Google Play to remove game files": "Google Play によるゲームファイルの削除を待機中",
+  "Game files removed": "ゲームファイルを削除しました"
 }
