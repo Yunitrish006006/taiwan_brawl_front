@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -47,6 +48,13 @@ class _MemoryGameLibraryStore implements GameLibraryStore {
   Future<void> removeResourceRecord(String moduleId, String resourceId) async {
     records.remove('$moduleId:$resourceId');
   }
+}
+
+class _DelayedGameLibraryStore extends _MemoryGameLibraryStore {
+  final loaded = Completer<Set<String>>();
+
+  @override
+  Future<Set<String>> readEnabledModuleIds() => loaded.future;
 }
 
 void main() {
@@ -599,6 +607,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(removals.single, ['archery']);
     expect(find.text('Waiting for Google Play to remove game files'), findsOneWidget);
+  });
+
+  testWidgets('does not remove games before their saved selection is loaded', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    installed.add('archery');
+    final store = _DelayedGameLibraryStore();
+    final library = GameLibraryController(catalog: bundledGameCatalog, store: store);
+    final initialization = library.initialize();
+    final locale = LocaleProvider(defaultLocale: 'en', translationResolver: (_) => const {});
+    final cache = BattleAnimationCacheService(
+      store: _MemoryAnimationCacheStore(),
+      remoteSource: _EmptyAnimationRemoteSource(),
+    );
+    addTearDown(locale.dispose);
+    addTearDown(cache.dispose);
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<GameLibraryController>.value(value: library),
+        ChangeNotifierProvider<LocaleProvider>.value(value: locale),
+        ChangeNotifierProvider<BattleAnimationCacheService>.value(value: cache),
+      ],
+      child: const MaterialApp(home: GameLibraryPage()),
+    ));
+    await tester.pump();
+    await tester.pump();
+    expect(removals, isEmpty);
+    store.loaded.complete({'game.archery'});
+    await initialization;
+    await tester.pumpAndSettle();
+    expect(library.isModuleEnabled('game.archery'), isTrue);
+    expect(removals, isEmpty);
   });
 
   testWidgets('failed removal restores the game selection', (tester) async {
