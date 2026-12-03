@@ -114,6 +114,7 @@ class _GameLibraryPageState extends State<GameLibraryPage>
       }
       if (reconcile) {
         final library = context.read<GameLibraryController>();
+        if (!library.isInitialized) return;
         for (final entry in _modules.entries) {
           if (!mounted) break;
           if (!library.isModuleEnabled(entry.key) &&
