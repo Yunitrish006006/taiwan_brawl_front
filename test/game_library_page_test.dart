@@ -641,6 +641,38 @@ void main() {
     expect(removals, isEmpty);
   });
 
+  testWidgets('reconciles disabled games once delayed settings finish loading', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    installed.add('archery');
+    final store = _DelayedGameLibraryStore();
+    final library = GameLibraryController(catalog: bundledGameCatalog, store: store);
+    final initialization = library.initialize();
+    final locale = LocaleProvider(defaultLocale: 'en', translationResolver: (_) => const {});
+    final cache = BattleAnimationCacheService(
+      store: _MemoryAnimationCacheStore(),
+      remoteSource: _EmptyAnimationRemoteSource(),
+    );
+    addTearDown(locale.dispose);
+    addTearDown(cache.dispose);
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<GameLibraryController>.value(value: library),
+        ChangeNotifierProvider<LocaleProvider>.value(value: locale),
+        ChangeNotifierProvider<BattleAnimationCacheService>.value(value: cache),
+      ],
+      child: const MaterialApp(home: GameLibraryPage()),
+    ));
+    await tester.pump();
+    await tester.pump();
+    expect(removals, isEmpty);
+    store.loaded.complete({});
+    await initialization;
+    await tester.pumpAndSettle();
+    expect(removals.single, ['archery']);
+    expect(find.text('Waiting for Google Play to remove game files'), findsOneWidget);
+  });
+
   testWidgets('failed removal restores the game selection', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);

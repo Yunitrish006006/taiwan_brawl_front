@@ -37,6 +37,7 @@ class _GameLibraryPageState extends State<GameLibraryPage>
   Timer? _removalTimer;
   bool _checkingRemovals = false;
   bool _removalStatusLoaded = false;
+  bool _initialReconciliationRequested = false;
   final _states = <String, Map<dynamic, dynamic>>{};
   bool get _android =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -233,6 +234,12 @@ class _GameLibraryPageState extends State<GameLibraryPage>
   @override
   Widget build(BuildContext context) {
     final library = context.watch<GameLibraryController>();
+    if (_android && library.isInitialized && !_initialReconciliationRequested) {
+      _initialReconciliationRequested = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_refreshRemovalStatus(reconcile: true));
+      });
+    }
     final resourceService = context.watch<GameResourceLibraryService?>();
     final t = context.watch<LocaleProvider>().translation;
     final platform = currentGamePlatform;
