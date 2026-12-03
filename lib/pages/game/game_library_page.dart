@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../game_modules/game_module_library_extensions.dart';
@@ -8,8 +9,107 @@ import '../../services/game_library_controller.dart';
 import '../../services/game_resource_library_service.dart';
 import '../../services/locale_provider.dart';
 
-class GameLibraryPage extends StatelessWidget {
+class GameLibraryPage extends StatefulWidget {
   const GameLibraryPage({super.key});
+
+  @override
+  State<GameLibraryPage> createState() => _GameLibraryPageState();
+}
+
+class _GameLibraryPageState extends State<GameLibraryPage> {
+  static const _channel = MethodChannel('taiwan_brawl/game_download');
+  static const _modules = <String, List<String>>{
+    'game.archery': ['archery'],
+    'game.mini-royale': ['mini_royale'],
+    'game.minesweeper': ['minesweeper'],
+    'game.street-scrap': ['street_scrap', 'island_3d'],
+    'game.poker-house': ['poker_house'],
+    'game.household': ['household'],
+  };
+  final _installed = <String>{};
+  final _states = <String, Map<dynamic, dynamic>>{};
+  bool get _android =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_android) {
+      _channel.setMethodCallHandler((call) async {
+        if (call.method == 'state') {
+          _applyState(Map<dynamic, dynamic>.from(call.arguments as Map));
+        }
+      });
+      _restoreDownloads();
+    }
+  }
+
+  Future<void> _restoreDownloads() async {
+    try {
+      final installed =
+          await _channel.invokeListMethod<String>('installed') ?? [];
+      final sessions =
+          await _channel.invokeListMethod<dynamic>('sessions') ?? [];
+      if (!mounted) return;
+      setState(() => _installed.addAll(installed));
+      for (final session in sessions) {
+        _applyState(Map<dynamic, dynamic>.from(session as Map));
+      }
+    } on PlatformException catch (error) {
+      debugPrint('Could not restore game downloads: $error');
+    } on MissingPluginException {
+      // The host may be running without Play Feature Delivery.
+    }
+  }
+
+  void _applyState(Map<dynamic, dynamic> state) {
+    if (!mounted) return;
+    final modules = (state['modules'] as List).cast<String>();
+    setState(() {
+      for (final module in modules) {
+        _states[module] = state;
+        if (state['status'] == 5) _installed.add(module);
+      }
+    });
+  }
+
+  Future<void> _download(String moduleId) async {
+    final modules = _modules[moduleId]
+        ?.where((m) => !_installed.contains(m))
+        .toList();
+    if (modules == null || modules.isEmpty) return;
+    setState(() {
+      for (final module in modules) {
+        _states[module] = {'status': 1, 'downloaded': 0, 'total': 0};
+      }
+    });
+    try {
+      await _channel.invokeMethod<int>('install', {'modules': modules});
+      final installed =
+          await _channel.invokeListMethod<String>('installed') ?? [];
+      if (mounted) setState(() => _installed.addAll(installed));
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        for (final module in modules) {
+          _states[module] = {'status': 6, 'error': error.code};
+        }
+      });
+    } on MissingPluginException {
+      if (!mounted) return;
+      setState(() {
+        for (final module in modules) {
+          _states[module] = {'status': 6};
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_android) _channel.setMethodCallHandler(null);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +158,7 @@ class GameLibraryPage extends StatelessWidget {
               children: [
                 Text(
                   t.text(
-                    'Choose which games to show in your library. On Google Play, each game downloads the first time you open it. Optional content packs are available separately.',
+                    'Choose which games to show in your library. Enabling a game downloads it on Google Play. Optional content packs are available separately.',
                   ),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
@@ -115,6 +215,52 @@ class GameLibraryPage extends StatelessWidget {
     );
   }
 
+  Widget _downloadStatus(String moduleId, Map<String, String> t) {
+    final modules = _modules[moduleId]!;
+    if (modules.every(_installed.contains)) {
+      return ListTile(dense: true, title: Text(t.text('Downloaded')));
+    }
+    final state = modules
+        .where((module) => !_installed.contains(module))
+        .map((module) => _states[module])
+        .whereType<Map<dynamic, dynamic>>()
+        .firstOrNull;
+    final status = state?['status'] as int?;
+    if (status == null || status == 6 || status == 7) {
+      return ListTile(
+        dense: true,
+        title: Text(
+          t.text(status == null ? 'Game not downloaded' : 'Download failed'),
+        ),
+        trailing: TextButton(
+          onPressed: () => _download(moduleId),
+          child: Text(t.text(status == null ? 'Download' : 'Retry')),
+        ),
+      );
+    }
+    final downloaded = (state?['downloaded'] as num?)?.toDouble() ?? 0;
+    final total = (state?['total'] as num?)?.toDouble() ?? 0;
+    final progress = total > 0 ? (downloaded / total).clamp(0.0, 1.0) : null;
+    final label = status == 8
+        ? t.text('Confirm download on Google Play')
+        : status == 4
+        ? t.text('Installing')
+        : t.text('Downloading');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            progress == null ? label : '$label ${(progress * 100).round()}%',
+          ),
+          const SizedBox(height: 6),
+          LinearProgressIndicator(value: progress),
+        ],
+      ),
+    );
+  }
+
   Widget _moduleCard(
     BuildContext context,
     GameLibraryController library,
@@ -148,6 +294,7 @@ class GameLibraryPage extends StatelessWidget {
                     if (enabled && !supported) return;
                     try {
                       await library.setModuleEnabled(module.moduleId, enabled);
+                      if (enabled && _android) await _download(module.moduleId);
                     } on Object catch (error, stackTrace) {
                       _logGameLibraryFailure(
                         'toggle-module:${module.moduleId}',
@@ -169,6 +316,8 @@ class GameLibraryPage extends StatelessWidget {
                   }
                 : null,
           ),
+          if (_android && selected && _modules.containsKey(module.moduleId))
+            _downloadStatus(module.moduleId, t),
           if (supported &&
               gameModuleLibraryExtensions.containsKey(module.moduleId))
             gameModuleLibraryExtensions[module.moduleId]!(context),
