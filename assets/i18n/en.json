@@ -537,5 +537,9 @@
   "Confirm download on Google Play": "Confirm download on Google Play",
   "Installing": "Installing",
   "Downloading": "Downloading",
-  "Google Play will remove the game files in the background.": "Google Play will remove the game files in the background."
+  "Google Play will remove the game files in the background.": "Google Play will remove the game files in the background.",
+  "Could not request removal": "Could not request removal",
+  "Waiting for Google Play to remove game files": "Waiting for Google Play to remove game files",
+  "Game files removed": "Game files removed",
+  "Game not installed": "Game not installed"
 }

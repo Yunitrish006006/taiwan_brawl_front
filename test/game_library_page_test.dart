@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -49,9 +50,19 @@ class _MemoryGameLibraryStore implements GameLibraryStore {
   }
 }
 
+class _DelayedGameLibraryStore extends _MemoryGameLibraryStore {
+  final loaded = Completer<Set<String>>();
+
+  @override
+  Future<Set<String>> readEnabledModuleIds() => loaded.future;
+}
+
 void main() {
   const downloadChannel = MethodChannel('taiwan_brawl/game_download');
   final installed = <String>{};
+  final pendingRemoval = <String>{};
+  final removed = <String>{};
+  final sessions = <Map<String, dynamic>>[];
   var pendingDownload = false;
   var uninstallFails = false;
   final removals = <List<String>>[];
@@ -59,6 +70,9 @@ void main() {
 
   setUp(() {
     installed.clear();
+    pendingRemoval.clear();
+    removed.clear();
+    sessions.clear();
     pendingDownload = false;
     uninstallFails = false;
     removals.clear();
@@ -66,17 +80,31 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(downloadChannel, (call) async {
           if (call.method == 'installed') return installed.toList();
-          if (call.method == 'sessions') return <Object>[];
+          if (call.method == 'sessions') return sessions;
+          if (call.method == 'removalStatus') {
+            final active = sessions
+                .where((session) => const {1, 2, 3, 4, 8, 9}.contains(session['status']))
+                .expand((session) => List<String>.from(session['modules'] as List))
+                .toSet();
+            final completed = pendingRemoval.difference(installed).difference(active);
+            pendingRemoval.removeAll(completed);
+            removed.addAll(completed);
+            return {'installed': installed.toList(), 'pending': pendingRemoval.toList(), 'removed': removed.toList()};
+          }
           if (call.method == 'uninstall') {
             if (uninstallFails) {
               throw PlatformException(code: 'uninstall', message: 'failed');
             }
             final modules = List<String>.from(call.arguments['modules'] as List);
             removals.add(modules);
+            pendingRemoval.addAll(modules);
+            removed.removeAll(modules);
             return null;
           }
           if (call.method == 'install') {
             installs.add(List<String>.from(call.arguments['modules'] as List));
+            pendingRemoval.removeAll(installs.last);
+            removed.removeAll(installs.last);
             if (!pendingDownload) {
               installed.addAll(
                 List<String>.from(call.arguments['modules'] as List),
@@ -510,12 +538,171 @@ void main() {
     await tester.pumpAndSettle();
     expect(library.isModuleEnabled('game.street-scrap'), isFalse);
     expect(removals.single, ['street_scrap', 'island_3d']);
+    expect(find.text('Waiting for Google Play to remove game files'), findsOneWidget);
     await tester.ensureVisible(game);
     await tester.tap(game);
     await tester.pumpAndSettle();
     expect(library.isModuleEnabled('game.street-scrap'), isTrue);
     expect(installs.single, ['street_scrap', 'island_3d']);
     expect(installed, containsAll(['street_scrap', 'island_3d']));
+  });
+
+  testWidgets('removal stays pending until Play removes the module and survives reopening', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    installed.add('archery');
+    pendingRemoval.add('archery');
+    final library = GameLibraryController(
+      catalog: bundledGameCatalog,
+      store: _MemoryGameLibraryStore(),
+    );
+    await library.initialize();
+    final locale = LocaleProvider(defaultLocale: 'en', translationResolver: (_) => const {});
+    final cache = BattleAnimationCacheService(
+      store: _MemoryAnimationCacheStore(),
+      remoteSource: _EmptyAnimationRemoteSource(),
+    );
+    addTearDown(locale.dispose);
+    addTearDown(cache.dispose);
+    Widget page() => MultiProvider(
+      providers: [
+        ChangeNotifierProvider<GameLibraryController>.value(value: library),
+        ChangeNotifierProvider<LocaleProvider>.value(value: locale),
+        ChangeNotifierProvider<BattleAnimationCacheService>.value(value: cache),
+      ],
+      child: const MaterialApp(home: GameLibraryPage()),
+    );
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    expect(find.text('Waiting for Google Play to remove game files'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(page());
+    await tester.pumpAndSettle();
+    expect(find.text('Waiting for Google Play to remove game files'), findsOneWidget);
+    installed.remove('archery');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Game files removed'), findsOneWidget);
+  });
+
+  testWidgets('previously disabled installed game is reconciled on entry', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    installed.add('archery');
+    final library = GameLibraryController(
+      catalog: bundledGameCatalog,
+      store: _MemoryGameLibraryStore(),
+    );
+    await library.initialize();
+    final locale = LocaleProvider(defaultLocale: 'en', translationResolver: (_) => const {});
+    final cache = BattleAnimationCacheService(
+      store: _MemoryAnimationCacheStore(),
+      remoteSource: _EmptyAnimationRemoteSource(),
+    );
+    addTearDown(locale.dispose);
+    addTearDown(cache.dispose);
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<GameLibraryController>.value(value: library),
+        ChangeNotifierProvider<LocaleProvider>.value(value: locale),
+        ChangeNotifierProvider<BattleAnimationCacheService>.value(value: cache),
+      ],
+      child: const MaterialApp(home: GameLibraryPage()),
+    ));
+    await tester.pumpAndSettle();
+    expect(removals.single, ['archery']);
+    expect(find.text('Waiting for Google Play to remove game files'), findsOneWidget);
+  });
+
+  testWidgets('reconciles an active download for a previously disabled game', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    sessions.add({'modules': ['archery'], 'status': 2, 'downloaded': 10, 'total': 100});
+    final library = GameLibraryController(catalog: bundledGameCatalog, store: _MemoryGameLibraryStore());
+    await library.initialize();
+    final locale = LocaleProvider(defaultLocale: 'en', translationResolver: (_) => const {});
+    final cache = BattleAnimationCacheService(
+      store: _MemoryAnimationCacheStore(),
+      remoteSource: _EmptyAnimationRemoteSource(),
+    );
+    addTearDown(locale.dispose);
+    addTearDown(cache.dispose);
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<GameLibraryController>.value(value: library),
+        ChangeNotifierProvider<LocaleProvider>.value(value: locale),
+        ChangeNotifierProvider<BattleAnimationCacheService>.value(value: cache),
+      ],
+      child: const MaterialApp(home: GameLibraryPage()),
+    ));
+    await tester.pumpAndSettle();
+    expect(removals.single, ['archery']);
+    expect(find.text('Waiting for Google Play to remove game files'), findsOneWidget);
+  });
+
+  testWidgets('does not remove games before their saved selection is loaded', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    installed.add('archery');
+    final store = _DelayedGameLibraryStore();
+    final library = GameLibraryController(catalog: bundledGameCatalog, store: store);
+    final initialization = library.initialize();
+    final locale = LocaleProvider(defaultLocale: 'en', translationResolver: (_) => const {});
+    final cache = BattleAnimationCacheService(
+      store: _MemoryAnimationCacheStore(),
+      remoteSource: _EmptyAnimationRemoteSource(),
+    );
+    addTearDown(locale.dispose);
+    addTearDown(cache.dispose);
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<GameLibraryController>.value(value: library),
+        ChangeNotifierProvider<LocaleProvider>.value(value: locale),
+        ChangeNotifierProvider<BattleAnimationCacheService>.value(value: cache),
+      ],
+      child: const MaterialApp(home: GameLibraryPage()),
+    ));
+    await tester.pump();
+    await tester.pump();
+    expect(removals, isEmpty);
+    store.loaded.complete({'game.archery'});
+    await initialization;
+    await tester.pumpAndSettle();
+    expect(library.isModuleEnabled('game.archery'), isTrue);
+    expect(removals, isEmpty);
+  });
+
+  testWidgets('reconciles disabled games once delayed settings finish loading', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    installed.add('archery');
+    final store = _DelayedGameLibraryStore();
+    final library = GameLibraryController(catalog: bundledGameCatalog, store: store);
+    final initialization = library.initialize();
+    final locale = LocaleProvider(defaultLocale: 'en', translationResolver: (_) => const {});
+    final cache = BattleAnimationCacheService(
+      store: _MemoryAnimationCacheStore(),
+      remoteSource: _EmptyAnimationRemoteSource(),
+    );
+    addTearDown(locale.dispose);
+    addTearDown(cache.dispose);
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<GameLibraryController>.value(value: library),
+        ChangeNotifierProvider<LocaleProvider>.value(value: locale),
+        ChangeNotifierProvider<BattleAnimationCacheService>.value(value: cache),
+      ],
+      child: const MaterialApp(home: GameLibraryPage()),
+    ));
+    await tester.pump();
+    await tester.pump();
+    expect(removals, isEmpty);
+    store.loaded.complete({});
+    await initialization;
+    await tester.pumpAndSettle();
+    expect(removals.single, ['archery']);
+    expect(find.text('Waiting for Google Play to remove game files'), findsOneWidget);
   });
 
   testWidgets('failed removal restores the game selection', (tester) async {

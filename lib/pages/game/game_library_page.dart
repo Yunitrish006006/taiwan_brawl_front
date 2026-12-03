@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,7 +18,8 @@ class GameLibraryPage extends StatefulWidget {
   State<GameLibraryPage> createState() => _GameLibraryPageState();
 }
 
-class _GameLibraryPageState extends State<GameLibraryPage> {
+class _GameLibraryPageState extends State<GameLibraryPage>
+    with WidgetsBindingObserver {
   static const _channel = MethodChannel('taiwan_brawl/game_download');
   static const _modules = <String, List<String>>{
     'game.archery': ['archery'],
@@ -28,6 +31,13 @@ class _GameLibraryPageState extends State<GameLibraryPage> {
   };
   final _installed = <String>{};
   final _busy = <String>{};
+  final _pendingRemoval = <String>{};
+  final _removed = <String>{};
+  final _removalErrors = <String>{};
+  Timer? _removalTimer;
+  bool _checkingRemovals = false;
+  bool _removalStatusLoaded = false;
+  bool _initialReconciliationRequested = false;
   final _states = <String, Map<dynamic, dynamic>>{};
   bool get _android =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -36,6 +46,7 @@ class _GameLibraryPageState extends State<GameLibraryPage> {
   void initState() {
     super.initState();
     if (_android) {
+      WidgetsBinding.instance.addObserver(this);
       _channel.setMethodCallHandler((call) async {
         if (call.method == 'state') {
           _applyState(Map<dynamic, dynamic>.from(call.arguments as Map));
@@ -56,10 +67,96 @@ class _GameLibraryPageState extends State<GameLibraryPage> {
       for (final session in sessions) {
         _applyState(Map<dynamic, dynamic>.from(session as Map));
       }
+      await _refreshRemovalStatus(reconcile: true);
     } on PlatformException catch (error) {
       debugPrint('Could not restore game downloads: $error');
     } on MissingPluginException {
       // The host may be running without Play Feature Delivery.
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _android) {
+      unawaited(_refreshRemovalStatus(reconcile: true));
+    }
+  }
+
+  Future<void> _refreshRemovalStatus({bool reconcile = false}) async {
+    if (_checkingRemovals) return;
+    _checkingRemovals = true;
+    try {
+      final status = await _channel.invokeMapMethod<String, dynamic>(
+        'removalStatus',
+      );
+      if (!mounted || status == null) return;
+      final installed = List<String>.from(status['installed'] as List);
+      final pending = List<String>.from(status['pending'] as List);
+      final removed = List<String>.from(status['removed'] as List);
+      setState(() {
+        _removalStatusLoaded = true;
+        _installed
+          ..clear()
+          ..addAll(installed);
+        _pendingRemoval
+          ..clear()
+          ..addAll(pending);
+        _removed
+          ..clear()
+          ..addAll(removed);
+      });
+      if (_pendingRemoval.isNotEmpty) {
+        _removalTimer ??= Timer.periodic(const Duration(seconds: 5), (_) {
+          unawaited(_refreshRemovalStatus());
+        });
+      } else {
+        _removalTimer?.cancel();
+        _removalTimer = null;
+      }
+      if (reconcile) {
+        final library = context.read<GameLibraryController>();
+        if (!library.isInitialized) return;
+        for (final entry in _modules.entries) {
+          if (!mounted) break;
+          if (!library.isModuleEnabled(entry.key) &&
+              !_busy.contains(entry.key) &&
+              entry.value.any(
+                (module) =>
+                    _installed.contains(module) ||
+                    const {
+                      1,
+                      2,
+                      3,
+                      4,
+                      8,
+                      9,
+                    }.contains(_states[module]?['status']),
+              ) &&
+              !entry.value.any(_pendingRemoval.contains)) {
+            await _requestRemoval(entry.key);
+          }
+        }
+      }
+    } on PlatformException catch (error) {
+      debugPrint('Could not check game removal: $error');
+    } on MissingPluginException {
+      // The host may be running without Play Feature Delivery.
+    } finally {
+      _checkingRemovals = false;
+    }
+  }
+
+  Future<void> _requestRemoval(String moduleId) async {
+    if (_busy.contains(moduleId)) return;
+    setState(() => _busy.add(moduleId));
+    try {
+      await _uninstall(moduleId);
+    } on PlatformException {
+      if (mounted) setState(() => _removalErrors.add(moduleId));
+    } on MissingPluginException {
+      if (mounted) setState(() => _removalErrors.add(moduleId));
+    } finally {
+      if (mounted) setState(() => _busy.remove(moduleId));
     }
   }
 
@@ -85,6 +182,13 @@ class _GameLibraryPageState extends State<GameLibraryPage> {
     });
     try {
       await _channel.invokeMethod<int>('install', {'modules': modules});
+      if (mounted) {
+        setState(() {
+          _pendingRemoval.removeAll(modules);
+          _removed.removeAll(modules);
+          _removalErrors.remove(moduleId);
+        });
+      }
       final installed =
           await _channel.invokeListMethod<String>('installed') ?? [];
       if (mounted) setState(() => _installed.addAll(installed));
@@ -111,22 +215,42 @@ class _GameLibraryPageState extends State<GameLibraryPage> {
     await _channel.invokeMethod<void>('uninstall', {'modules': modules});
     if (!mounted) return;
     setState(() {
-      _installed.removeAll(modules);
+      _pendingRemoval.addAll(modules);
+      _removed.removeAll(modules);
+      _removalErrors.remove(moduleId);
       for (final module in modules) {
         _states.remove(module);
       }
     });
+    // When reconciling, the caller is already checking and will poll next.
+    if (!_checkingRemovals) {
+      await _refreshRemovalStatus();
+    } else {
+      _removalTimer ??= Timer.periodic(const Duration(seconds: 5), (_) {
+        unawaited(_refreshRemovalStatus());
+      });
+    }
   }
 
   @override
   void dispose() {
-    if (_android) _channel.setMethodCallHandler(null);
+    _removalTimer?.cancel();
+    if (_android) {
+      WidgetsBinding.instance.removeObserver(this);
+      _channel.setMethodCallHandler(null);
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final library = context.watch<GameLibraryController>();
+    if (_android && library.isInitialized && !_initialReconciliationRequested) {
+      _initialReconciliationRequested = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_refreshRemovalStatus(reconcile: true));
+      });
+    }
     final resourceService = context.watch<GameResourceLibraryService?>();
     final t = context.watch<LocaleProvider>().translation;
     final platform = currentGamePlatform;
@@ -274,6 +398,40 @@ class _GameLibraryPageState extends State<GameLibraryPage> {
     );
   }
 
+  Widget _removalStatus(String moduleId, Map<String, String> t) {
+    final modules = _modules[moduleId]!;
+    if (_removalErrors.contains(moduleId)) {
+      return ListTile(
+        dense: true,
+        title: Text(t.text('Could not request removal')),
+        trailing: TextButton(
+          onPressed: _busy.contains(moduleId)
+              ? null
+              : () => _requestRemoval(moduleId),
+          child: Text(t.text('Retry')),
+        ),
+      );
+    }
+    if (modules.any(_pendingRemoval.contains)) {
+      return ListTile(
+        dense: true,
+        leading: const Icon(Icons.schedule),
+        title: Text(t.text('Waiting for Google Play to remove game files')),
+      );
+    }
+    if (modules.any(_removed.contains) && !modules.any(_installed.contains)) {
+      return ListTile(
+        dense: true,
+        leading: const Icon(Icons.check_circle_outline),
+        title: Text(t.text('Game files removed')),
+      );
+    }
+    if (_removalStatusLoaded && !modules.any(_installed.contains)) {
+      return ListTile(dense: true, title: Text(t.text('Game not installed')));
+    }
+    return const SizedBox.shrink();
+  }
+
   Widget _moduleCard(
     BuildContext context,
     GameLibraryController library,
@@ -358,6 +516,8 @@ class _GameLibraryPageState extends State<GameLibraryPage> {
           ),
           if (_android && selected && _modules.containsKey(module.moduleId))
             _downloadStatus(module.moduleId, t),
+          if (_android && !selected && _modules.containsKey(module.moduleId))
+            _removalStatus(module.moduleId, t),
           if (supported &&
               gameModuleLibraryExtensions.containsKey(module.moduleId))
             gameModuleLibraryExtensions[module.moduleId]!(context),
