@@ -536,5 +536,6 @@
   "Retry": "再試行",
   "Confirm download on Google Play": "Google Play でダウンロードを確認してください",
   "Installing": "インストール中",
-  "Downloading": "ダウンロード中"
+  "Downloading": "ダウンロード中",
+  "Google Play will remove the game files in the background.": "Google Play がバックグラウンドでゲームファイルを削除します。"
 }

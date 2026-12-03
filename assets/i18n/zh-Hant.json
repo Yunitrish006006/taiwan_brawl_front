@@ -536,5 +536,6 @@
   "Retry": "重試",
   "Confirm download on Google Play": "請在 Google Play 確認下載",
   "Installing": "安裝中",
-  "Downloading": "下載中"
+  "Downloading": "下載中",
+  "Google Play will remove the game files in the background.": "Google Play 將在背景移除遊戲檔案。"
 }
