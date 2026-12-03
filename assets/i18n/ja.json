@@ -527,5 +527,14 @@
   "couples.palette.midnight": "ミッドナイト",
   "couples.noPartner": "パートナー未登録",
   "couples.widgetPartnerLine": "{name} と付き合って",
-  "couples.widgetDayCount": "{days} 日目"
+  "couples.widgetDayCount": "{days} 日目",
+  "Choose which games to show in your library. Enabling a game downloads it on Google Play. Optional content packs are available separately.": "表示するゲームを選んでください。ゲームを有効にすると Google Play からダウンロードします。追加コンテンツは別途ダウンロードできます。",
+  "Downloaded": "ダウンロード済み",
+  "Game not downloaded": "未ダウンロード",
+  "Download failed": "ダウンロードに失敗しました",
+  "Download": "ダウンロード",
+  "Retry": "再試行",
+  "Confirm download on Google Play": "Google Play でダウンロードを確認してください",
+  "Installing": "インストール中",
+  "Downloading": "ダウンロード中"
 }

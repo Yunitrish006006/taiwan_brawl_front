@@ -9,6 +9,7 @@ import android.os.Bundle
 
 class MainActivity : FlutterActivity() {
     private val speedOverlay by lazy { SpeedOverlay(this) }
+    private var gameDownloadChannel: GameDownloadChannel? = null
 
     override fun onStart() {
         super.onStart()
@@ -22,6 +23,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         speedOverlay.clear()
+        gameDownloadChannel?.dispose()
         super.onDestroy()
     }
 
@@ -44,6 +46,8 @@ class MainActivity : FlutterActivity() {
     }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        gameDownloadChannel?.dispose()
+        gameDownloadChannel = GameDownloadChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "taiwan_brawl/speed_overlay")
             .setMethodCallHandler(speedOverlay::handle)
         CoupleWidgetChannel(this, flutterEngine.dartExecutor.binaryMessenger)

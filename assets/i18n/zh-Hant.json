@@ -527,5 +527,14 @@
   "couples.palette.midnight": "午夜深藍",
   "couples.noPartner": "尚未綁定情侶",
   "couples.widgetPartnerLine": "與 {name} 交往的",
-  "couples.widgetDayCount": "第 {days} 天"
+  "couples.widgetDayCount": "第 {days} 天",
+  "Choose which games to show in your library. Enabling a game downloads it on Google Play. Optional content packs are available separately.": "選擇要顯示的遊戲。開啟遊戲時會從 Google Play 下載，也可以另外下載內容包。",
+  "Downloaded": "已下載",
+  "Game not downloaded": "尚未下載遊戲",
+  "Download failed": "下載失敗",
+  "Download": "下載",
+  "Retry": "重試",
+  "Confirm download on Google Play": "請在 Google Play 確認下載",
+  "Installing": "安裝中",
+  "Downloading": "下載中"
 }

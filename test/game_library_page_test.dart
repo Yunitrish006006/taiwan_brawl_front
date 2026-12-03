@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
@@ -48,6 +50,35 @@ class _MemoryGameLibraryStore implements GameLibraryStore {
 }
 
 void main() {
+  const downloadChannel = MethodChannel('taiwan_brawl/game_download');
+  final installed = <String>{};
+  var pendingDownload = false;
+
+  setUp(() {
+    installed.clear();
+    pendingDownload = false;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(downloadChannel, (call) async {
+          if (call.method == 'installed') return installed.toList();
+          if (call.method == 'sessions') return <Object>[];
+          if (call.method == 'install') {
+            if (!pendingDownload) {
+              installed.addAll(
+                List<String>.from(call.arguments['modules'] as List),
+              );
+            }
+            return 0;
+          }
+          return null;
+        });
+  });
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(downloadChannel, null);
+  });
+
+
   testWidgets('unpublished optional packs explain why download is unavailable', (
     tester,
   ) async {
@@ -373,6 +404,68 @@ void main() {
       reloadedLibrary.dispose();
     },
   );
+
+  testWidgets('game toggle reports native download progress and failures', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    pendingDownload = true;
+    final library = GameLibraryController(
+      catalog: bundledGameCatalog,
+      store: _MemoryGameLibraryStore(),
+    );
+    await library.initialize();
+    final locale = LocaleProvider(
+      defaultLocale: 'en',
+      translationResolver: (_) => const {},
+    );
+    final cache = BattleAnimationCacheService(
+      store: _MemoryAnimationCacheStore(),
+      remoteSource: _EmptyAnimationRemoteSource(),
+    );
+    addTearDown(locale.dispose);
+    addTearDown(cache.dispose);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<GameLibraryController>.value(value: library),
+          ChangeNotifierProvider<LocaleProvider>.value(value: locale),
+          ChangeNotifierProvider<BattleAnimationCacheService>.value(
+            value: cache,
+          ),
+        ],
+        child: const MaterialApp(home: GameLibraryPage()),
+      ),
+    );
+    await tester.tap(find.text('Archery Game'));
+    await tester.pump();
+    await tester.pump();
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    Future<void> report(int status, int downloaded, int total) async {
+      await messenger.handlePlatformMessage(
+        'taiwan_brawl/game_download',
+        const StandardMethodCodec().encodeMethodCall(
+          MethodCall('state', {
+            'modules': ['archery'],
+            'status': status,
+            'downloaded': downloaded,
+            'total': total,
+            'error': 0,
+          }),
+        ),
+        (_) {},
+      );
+      await tester.pump();
+    }
+
+    await report(2, 25, 100);
+    expect(find.text('Downloading 25%'), findsOneWidget);
+    await report(6, 25, 100);
+    expect(find.text('Download failed'), findsOneWidget);
+    expect(find.text('Retry'), findsWidgets);
+  });
 
   testWidgets('player can select a game from the shell library', (
     tester,

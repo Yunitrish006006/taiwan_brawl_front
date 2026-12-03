@@ -527,5 +527,14 @@
   "couples.palette.midnight": "Midnight",
   "couples.noPartner": "No partner linked",
   "couples.widgetPartnerLine": "With {name}",
-  "couples.widgetDayCount": "Day {days}"
+  "couples.widgetDayCount": "Day {days}",
+  "Choose which games to show in your library. Enabling a game downloads it on Google Play. Optional content packs are available separately.": "Choose which games to show in your library. Enabling a game downloads it on Google Play. Optional content packs are available separately.",
+  "Downloaded": "Downloaded",
+  "Game not downloaded": "Game not downloaded",
+  "Download failed": "Download failed",
+  "Download": "Download",
+  "Retry": "Retry",
+  "Confirm download on Google Play": "Confirm download on Google Play",
+  "Installing": "Installing",
+  "Downloading": "Downloading"
 }
