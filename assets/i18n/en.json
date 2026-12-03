@@ -536,5 +536,6 @@
   "Retry": "Retry",
   "Confirm download on Google Play": "Confirm download on Google Play",
   "Installing": "Installing",
-  "Downloading": "Downloading"
+  "Downloading": "Downloading",
+  "Google Play will remove the game files in the background.": "Google Play will remove the game files in the background."
 }

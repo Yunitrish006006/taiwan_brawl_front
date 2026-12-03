@@ -1,5 +1,6 @@
 package com.yunitrish.taiwanbrawl
 
+import com.google.android.gms.tasks.Tasks
 import com.google.android.play.core.splitinstall.SplitInstallManagerFactory
 import com.google.android.play.core.splitinstall.SplitInstallRequest
 import com.google.android.play.core.splitinstall.SplitInstallSessionState
@@ -37,6 +38,36 @@ class GameDownloadChannel(private val activity: MainActivity, messenger: BinaryM
                         manager.startInstall(request.build())
                             .addOnSuccessListener { session -> result.success(session) }
                             .addOnFailureListener { error -> result.error("install", error.message, null) }
+                    }
+                }
+                "uninstall" -> {
+                    val modules = call.argument<List<String>>("modules")
+                    if (modules.isNullOrEmpty()) {
+                        result.error("invalid_modules", "No modules specified", null)
+                    } else {
+                        manager.sessionStates.addOnSuccessListener { states ->
+                            val activeStatuses = setOf(
+                                SplitInstallSessionStatus.PENDING,
+                                SplitInstallSessionStatus.DOWNLOADING,
+                                SplitInstallSessionStatus.DOWNLOADED,
+                                SplitInstallSessionStatus.REQUIRES_USER_CONFIRMATION,
+                                SplitInstallSessionStatus.INSTALLING
+                            )
+                            val cancellations = states.filter { state ->
+                                state.status() in activeStatuses &&
+                                    state.moduleNames().any { it in modules } &&
+                                    state.moduleNames().all { it in modules }
+                            }.map { state -> manager.cancelInstall(state.sessionId()) }
+                            Tasks.whenAllComplete(cancellations).addOnCompleteListener {
+                                manager.deferredUninstall(modules)
+                                    .addOnSuccessListener { result.success(null) }
+                                    .addOnFailureListener { error ->
+                                        result.error("uninstall", error.message, null)
+                                    }
+                            }
+                        }.addOnFailureListener { error ->
+                            result.error("sessions", error.message, null)
+                        }
                     }
                 }
                 else -> result.notImplemented()

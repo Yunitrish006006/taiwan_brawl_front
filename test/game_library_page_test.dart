@@ -53,15 +53,30 @@ void main() {
   const downloadChannel = MethodChannel('taiwan_brawl/game_download');
   final installed = <String>{};
   var pendingDownload = false;
+  var uninstallFails = false;
+  final removals = <List<String>>[];
+  final installs = <List<String>>[];
 
   setUp(() {
     installed.clear();
     pendingDownload = false;
+    uninstallFails = false;
+    removals.clear();
+    installs.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(downloadChannel, (call) async {
           if (call.method == 'installed') return installed.toList();
           if (call.method == 'sessions') return <Object>[];
+          if (call.method == 'uninstall') {
+            if (uninstallFails) {
+              throw PlatformException(code: 'uninstall', message: 'failed');
+            }
+            final modules = List<String>.from(call.arguments['modules'] as List);
+            removals.add(modules);
+            return null;
+          }
           if (call.method == 'install') {
+            installs.add(List<String>.from(call.arguments['modules'] as List));
             if (!pendingDownload) {
               installed.addAll(
                 List<String>.from(call.arguments['modules'] as List),
@@ -465,6 +480,70 @@ void main() {
     await report(6, 25, 100);
     expect(find.text('Download failed'), findsOneWidget);
     expect(find.text('Retry'), findsWidgets);
+  });
+
+  testWidgets('disabling a game requests removal and reenabling requests install', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final store = _MemoryGameLibraryStore()..enabled = {'game.street-scrap'};
+    installed.addAll(['street_scrap', 'island_3d']);
+    final library = GameLibraryController(catalog: bundledGameCatalog, store: store);
+    await library.initialize();
+    final locale = LocaleProvider(defaultLocale: 'en', translationResolver: (_) => const {});
+    final cache = BattleAnimationCacheService(
+      store: _MemoryAnimationCacheStore(),
+      remoteSource: _EmptyAnimationRemoteSource(),
+    );
+    addTearDown(locale.dispose);
+    addTearDown(cache.dispose);
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<GameLibraryController>.value(value: library),
+        ChangeNotifierProvider<LocaleProvider>.value(value: locale),
+        ChangeNotifierProvider<BattleAnimationCacheService>.value(value: cache),
+      ],
+      child: const MaterialApp(home: GameLibraryPage()),
+    ));
+    final game = find.text('街角拾荒');
+    await tester.scrollUntilVisible(game, 250);
+    await tester.tap(game);
+    await tester.pumpAndSettle();
+    expect(library.isModuleEnabled('game.street-scrap'), isFalse);
+    expect(removals.single, ['street_scrap', 'island_3d']);
+    await tester.ensureVisible(game);
+    await tester.tap(game);
+    await tester.pumpAndSettle();
+    expect(library.isModuleEnabled('game.street-scrap'), isTrue);
+    expect(installs.single, ['street_scrap', 'island_3d']);
+    expect(installed, containsAll(['street_scrap', 'island_3d']));
+  });
+
+  testWidgets('failed removal restores the game selection', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final store = _MemoryGameLibraryStore()..enabled = {'game.archery'};
+    uninstallFails = true;
+    final library = GameLibraryController(catalog: bundledGameCatalog, store: store);
+    await library.initialize();
+    final locale = LocaleProvider(defaultLocale: 'en', translationResolver: (_) => const {});
+    final cache = BattleAnimationCacheService(
+      store: _MemoryAnimationCacheStore(),
+      remoteSource: _EmptyAnimationRemoteSource(),
+    );
+    addTearDown(locale.dispose);
+    addTearDown(cache.dispose);
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<GameLibraryController>.value(value: library),
+        ChangeNotifierProvider<LocaleProvider>.value(value: locale),
+        ChangeNotifierProvider<BattleAnimationCacheService>.value(value: cache),
+      ],
+      child: const MaterialApp(home: GameLibraryPage()),
+    ));
+    await tester.tap(find.text('Archery Game'));
+    await tester.pumpAndSettle();
+    expect(library.isModuleEnabled('game.archery'), isTrue);
+    expect(find.text('Could not update the game library. Please try again.'), findsOneWidget);
   });
 
   testWidgets('player can select a game from the shell library', (

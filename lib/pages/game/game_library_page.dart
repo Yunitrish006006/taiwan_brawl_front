@@ -27,6 +27,7 @@ class _GameLibraryPageState extends State<GameLibraryPage> {
     'game.household': ['household'],
   };
   final _installed = <String>{};
+  final _busy = <String>{};
   final _states = <String, Map<dynamic, dynamic>>{};
   bool get _android =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -74,11 +75,10 @@ class _GameLibraryPageState extends State<GameLibraryPage> {
   }
 
   Future<void> _download(String moduleId) async {
-    final modules = _modules[moduleId]
-        ?.where((m) => !_installed.contains(m))
-        .toList();
+    final modules = _modules[moduleId];
     if (modules == null || modules.isEmpty) return;
     setState(() {
+      _installed.removeAll(modules);
       for (final module in modules) {
         _states[module] = {'status': 1, 'downloaded': 0, 'total': 0};
       }
@@ -103,6 +103,19 @@ class _GameLibraryPageState extends State<GameLibraryPage> {
         }
       });
     }
+  }
+
+  Future<void> _uninstall(String moduleId) async {
+    final modules = _modules[moduleId];
+    if (modules == null) return;
+    await _channel.invokeMethod<void>('uninstall', {'modules': modules});
+    if (!mounted) return;
+    setState(() {
+      _installed.removeAll(modules);
+      for (final module in modules) {
+        _states.remove(module);
+      }
+    });
   }
 
   @override
@@ -289,12 +302,35 @@ class _GameLibraryPageState extends State<GameLibraryPage> {
               '${supported ? '' : '\n${t.text('Unavailable on this platform')}'}',
             ),
             value: selected,
-            onChanged: selected || supported
+            onChanged:
+                !_busy.contains(module.moduleId) && (selected || supported)
                 ? (enabled) async {
                     if (enabled && !supported) return;
+                    setState(() => _busy.add(module.moduleId));
                     try {
                       await library.setModuleEnabled(module.moduleId, enabled);
-                      if (enabled && _android) await _download(module.moduleId);
+                      if (_android && enabled) {
+                        await _download(module.moduleId);
+                      } else if (_android &&
+                          _modules.containsKey(module.moduleId)) {
+                        try {
+                          await _uninstall(module.moduleId);
+                        } on Object {
+                          await library.setModuleEnabled(module.moduleId, true);
+                          rethrow;
+                        }
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                t.text(
+                                  'Google Play will remove the game files in the background.',
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                      }
                     } on Object catch (error, stackTrace) {
                       _logGameLibraryFailure(
                         'toggle-module:${module.moduleId}',
@@ -311,6 +347,10 @@ class _GameLibraryPageState extends State<GameLibraryPage> {
                             ),
                           ),
                         );
+                      }
+                    } finally {
+                      if (mounted) {
+                        setState(() => _busy.remove(module.moduleId));
                       }
                     }
                   }
