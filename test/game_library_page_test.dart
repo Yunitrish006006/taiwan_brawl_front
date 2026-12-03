@@ -55,12 +55,14 @@ void main() {
   var pendingDownload = false;
   var uninstallFails = false;
   final removals = <List<String>>[];
+  final installs = <List<String>>[];
 
   setUp(() {
     installed.clear();
     pendingDownload = false;
     uninstallFails = false;
     removals.clear();
+    installs.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(downloadChannel, (call) async {
           if (call.method == 'installed') return installed.toList();
@@ -71,10 +73,10 @@ void main() {
             }
             final modules = List<String>.from(call.arguments['modules'] as List);
             removals.add(modules);
-            installed.removeAll(modules);
             return null;
           }
           if (call.method == 'install') {
+            installs.add(List<String>.from(call.arguments['modules'] as List));
             if (!pendingDownload) {
               installed.addAll(
                 List<String>.from(call.arguments['modules'] as List),
@@ -512,6 +514,7 @@ void main() {
     await tester.tap(game);
     await tester.pumpAndSettle();
     expect(library.isModuleEnabled('game.street-scrap'), isTrue);
+    expect(installs.single, ['street_scrap', 'island_3d']);
     expect(installed, containsAll(['street_scrap', 'island_3d']));
   });
 
