@@ -26,6 +26,7 @@ void main() {
     );
 
     expect(find.textContaining('訊息目前只保存在'), findsOneWidget);
-    expect(find.textContaining('keychain unavailable'), findsOneWidget);
+    expect(find.textContaining('請先不要重啟'), findsOneWidget);
+    expect(find.textContaining('keychain unavailable'), findsNothing);
   });
 }

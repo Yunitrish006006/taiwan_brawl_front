@@ -17,9 +17,9 @@ class MessagingStorageStatusBanner extends StatelessWidget {
 
     return MaterialBanner(
       leading: const Icon(Icons.warning_amber_rounded),
-      content: Text(
-        '訊息目前只保存在暫存記憶體中，重啟 App 前請先修復本地儲存。'
-        '${status.failureDescription == null ? '' : '\n${status.failureDescription}'}',
+      content: const Text(
+        '本機加密儲存無法讀取，訊息目前只保存在暫存記憶體中。'
+        '請先不要重啟 App 或清除資料，並聯絡支援人員。',
       ),
       actions: const [SizedBox.shrink()],
     );

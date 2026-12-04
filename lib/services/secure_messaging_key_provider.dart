@@ -15,19 +15,25 @@ class SecureMessagingKeyProvider implements EncryptionKeyProvider {
   final String keyPrefix;
 
   @override
-  Future<List<int>> loadOrCreate(String purpose) async {
+  Future<List<int>> loadOrCreate(
+    String purpose, {
+    bool allowCreate = true,
+  }) async {
     final storageKey = '$keyPrefix$purpose';
     final encoded = await _credentials.read(storageKey);
     if (encoded != null) {
       try {
         final decoded = base64Url.decode(encoded);
         if (decoded.length == 32) return decoded;
-      } on FormatException {
-        // Replace malformed legacy/corrupt material below.
+      } on FormatException catch (_) {
+        throw const FormatException('Stored messaging key is invalid');
       }
-      await _credentials.delete(storageKey);
+      throw const FormatException('Stored messaging key is invalid');
     }
 
+    if (!allowCreate) {
+      throw StateError('Messaging key is missing for an existing store');
+    }
     final key = List<int>.generate(32, (_) => Random.secure().nextInt(256));
     await _credentials.write(storageKey, base64UrlEncode(key));
     return key;

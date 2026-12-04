@@ -43,6 +43,35 @@ void main() {
   });
 
   test(
+    'preserves a malformed signing key and does not create a device id',
+    () async {
+      final credentials = _MemoryCredentials()
+        ..values['taiwan_brawl.device-identity.ed25519.seed'] = 'invalid';
+
+      await expectLater(
+        SecureDeviceIdentity.restore(credentials: credentials),
+        throwsFormatException,
+      );
+      expect(credentials.values, {
+        'taiwan_brawl.device-identity.ed25519.seed': 'invalid',
+      });
+    },
+  );
+
+  test(
+    'does not create an identity if reading existing credentials fails',
+    () async {
+      final credentials = _FailingCredentials();
+
+      await expectLater(
+        SecureDeviceIdentity.restore(credentials: credentials),
+        throwsStateError,
+      );
+      expect(credentials.values, isEmpty);
+    },
+  );
+
+  test(
     'verifies legacy HMAC signatures while signing new events with Ed25519',
     () async {
       final credentials = _MemoryCredentials()
@@ -76,6 +105,14 @@ void main() {
       expect(await identity.sign(payload), startsWith('ed25519:'));
     },
   );
+}
+
+class _FailingCredentials extends _MemoryCredentials {
+  @override
+  Future<String?> read(String key) async {
+    if (key.endsWith('.secret')) throw StateError('secure storage unavailable');
+    return super.read(key);
+  }
 }
 
 class _MemoryCredentials implements CredentialStore {

@@ -44,15 +44,13 @@ class SecureDeviceIdentity implements DeviceIdentity {
     final seedKey = '${keyPrefix}ed25519.seed';
     final legacySecretKey = '${keyPrefix}secret';
     final storedId = await credentials.read(idKey);
+    final storedLegacySecret = await credentials.read(legacySecretKey);
+    final storedSeed = await credentials.read(seedKey);
     final deviceId = storedId?.isNotEmpty == true
         ? storedId!
         : _randomToken(16);
-    if (storedId == null || storedId.isEmpty) {
-      await credentials.write(idKey, deviceId);
-    }
 
     List<int>? legacySecret;
-    final storedLegacySecret = await credentials.read(legacySecretKey);
     if (storedLegacySecret != null) {
       try {
         final decoded = base64Url.decode(storedLegacySecret);
@@ -65,7 +63,6 @@ class SecureDeviceIdentity implements DeviceIdentity {
     }
 
     List<int> seed;
-    final storedSeed = await credentials.read(seedKey);
     List<int>? decodedSeed;
     try {
       decodedSeed = storedSeed == null ? null : base64Url.decode(storedSeed);
@@ -74,8 +71,13 @@ class SecureDeviceIdentity implements DeviceIdentity {
     }
     if (decodedSeed != null && decodedSeed.length == 32) {
       seed = decodedSeed;
+    } else if (storedSeed != null) {
+      throw const FormatException('Stored device signing key is invalid');
     } else {
       seed = List<int>.generate(32, (_) => Random.secure().nextInt(256));
+    }
+    if (storedId == null || storedId.isEmpty) {
+      await credentials.write(idKey, deviceId);
     }
     final encodedSeed = base64UrlEncode(seed);
     if (storedSeed != encodedSeed) {

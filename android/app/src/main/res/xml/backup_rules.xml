@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Keystore keys cannot be assumed to survive a restore to another device. -->
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml" />
+    <!-- The encrypted box is unusable without its device-bound key. -->
+    <exclude domain="root" path="app_flutter/taiwan_brawl_message_events.hive" />
+</full-backup-content>
