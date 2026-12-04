@@ -15,9 +15,9 @@ void main() {
   test(
     'Flutter consumes the version-qualified Worker API without authentication',
     () async {
-      final fixture =
-          jsonDecode(await File(fixturePath!).readAsString())
-              as Map<String, dynamic>;
+      final fixture = jsonDecode(
+        await File(fixturePath!).readAsString(),
+      ) as Map<String, dynamic>;
       final manifest = fixture['manifest'] as Map<String, dynamic>;
       final requests = <http.Request>[];
       final repository = SpeedCameraRepository(
@@ -50,6 +50,53 @@ void main() {
       expect(catalog.points.first.address, contains('測試路'));
       expect(requests, hasLength(2));
       expect(requests.last.url.queryParameters['version'], catalog.version);
+    },
+    skip: fixturePath == null
+        ? 'Run with the backend fixture from the cross-repo CI job.'
+        : false,
+  );
+  test(
+    'optional mobile catalog consumes the versioned Worker API',
+    () async {
+      final fixture = jsonDecode(
+        await File(fixturePath!).readAsString(),
+      ) as Map<String, dynamic>;
+      final manifest = fixture['mobileManifest'] as Map<String, dynamic>;
+      final requests = <http.Request>[];
+      final repository = SpeedCameraRepository(
+        baseUrl: 'https://example.test',
+        mobile: true,
+        client: MockClient((request) async {
+          requests.add(request);
+          expect(request.headers.containsKey('Authorization'), isFalse);
+          final payload = request.url.path.endsWith('/manifest')
+              ? manifest
+              : fixture['mobileSnapshot'];
+          return http.Response.bytes(utf8.encode(jsonEncode(payload)), 200);
+        }),
+      );
+      addTearDown(repository.dispose);
+      final store = <String, Object>{};
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/shared_preferences'),
+            (call) async => switch (call.method) {
+              'getAll' => store,
+              'setString' => true,
+              _ => throw UnsupportedError(call.method),
+            },
+          );
+      expect(await repository.readCached(), isNull);
+      expect(requests, isEmpty);
+      final catalog = await repository.refresh();
+      expect(catalog.version, manifest['version']);
+      expect(catalog.points.length, manifest['recordCount']);
+      expect(catalog.points.every((point) => point.isMobile), isTrue);
+      expect(requests, hasLength(2));
+      expect(requests.first.url.path, '/api/speed-cameras/manifest');
+      expect(requests.last.url.queryParameters['version'], catalog.version);
+      expect(requests.first.url.queryParameters['dataset'], 'mobile');
+      expect(requests.last.url.queryParameters['dataset'], 'mobile');
     },
     skip: fixturePath == null
         ? 'Run with the backend fixture from the cross-repo CI job.'

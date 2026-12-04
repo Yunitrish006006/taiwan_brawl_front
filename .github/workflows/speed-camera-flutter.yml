@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Yunitrish006006/taiwan_brawl_back
-          ref: 771ac5d6dd2cd26258b7c88c747c63b0fdd25e98
+          ref: b19e4922ede0899da36791d4c0e3bb4af10c3b0f
           path: taiwan_brawl_back
       - uses: actions/setup-node@v4
         with:
