@@ -29,6 +29,7 @@ internal class SpeedOverlay(private val activity: Activity) {
     private var ink = Color.WHITE
     private var fill = Color.rgb(17, 31, 43)
     private var speedPx = 0f
+    private var detailPx = 0f
     private fun sp(value: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, activity.resources.displayMetrics)
     private var background = false
     private var reading: CharSequence? = null
@@ -57,20 +58,22 @@ internal class SpeedOverlay(private val activity: Activity) {
                 "clear" -> clear()
                 "update" -> {
                     val requestedSp = (call.argument<Int>("sizeSp") ?: 176).coerceIn(32, 352)
-                    val speed = call.argument<Int>("speed")?.toString() ?: "—"
+                    val speedValue = call.argument<Int>("speed")
+                    val speed = speedValue?.toString() ?: "—"
                     ink = call.argument<Number>("ink")?.toInt() ?: Color.WHITE
                     val rgb = call.argument<Number>("fill")?.toInt() ?: Color.rgb(17, 31, 43)
                     val transparency = (call.argument<Int>("transparency") ?: 0).coerceIn(0, 100)
                     fill = Color.argb(((100 - transparency) * 2.55).roundToInt(),
                         Color.red(rgb), Color.green(rgb), Color.blue(rgb))
                     sizePanel(requestedSp, speed)
-                    val distance = call.argument<Int>("distance")
+                    val limit = SpeedOverlayText.limit(speedValue, call.argument<Int>("limit"))
+                    val distance = SpeedOverlayText.distance(call.argument<Int>("distance"))
                     reading = SpannableStringBuilder(speed).apply {
-                        if (distance != null) {
+                        for (detail in listOfNotNull(limit, distance)) {
                             append('\n')
                             val start = length
-                            append("剩餘 ${distance} 公尺")
-                            setSpan(RelativeSizeSpan(sp(22f) / speedPx), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            append(detail)
+                            setSpan(RelativeSizeSpan(detailPx / speedPx), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         }
                     }
                     refresh()
@@ -92,11 +95,17 @@ internal class SpeedOverlay(private val activity: Activity) {
         val pairHeight = ceil(measure.descent() - measure.ascent()).toInt()
         val speedWidth = measure.measureText(speed)
         measure.textSize = sp(22f)
-        val distanceWidth = measure.measureText("剩餘 9999 公尺")
-        val innerWidth = ceil(maxOf(pairWidth, distanceWidth)).toInt().coerceAtMost(available)
+        val detailWidth = maxOf(measure.measureText("剩餘 9999 公尺"),
+            measure.measureText("前方限速 130・超過 250"))
+        detailPx = measure.textSize * (available / detailWidth).coerceAtMost(1f)
+        measure.textSize = detailPx
+        val detailHeight = ceil(measure.fontSpacing).toInt()
+        val innerWidth = ceil(maxOf(pairSize / sp(requestedSp.toFloat()) * pairWidth,
+            detailWidth * detailPx / sp(22f))).toInt().coerceAtMost(available)
         speedPx = pairSize * (innerWidth / speedWidth).coerceAtMost(1f)
         val width = dp(28) + innerWidth
-        val height = dp(16) + pairHeight + ceil(measure.fontSpacing).toInt() + dp(2)
+        // Reserve both detail rows to keep the background stable as alerts update.
+        val height = dp(16) + pairHeight + 2 * detailHeight + dp(2)
         if (layout.width != width || layout.height != height) {
             layout.width = width
             layout.height = height
