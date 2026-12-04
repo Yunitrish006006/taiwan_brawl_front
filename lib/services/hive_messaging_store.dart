@@ -16,8 +16,10 @@ class HiveMessageEventStore
         MessageSyncCursorStore {
   HiveMessageEventStore({
     required this.encryptionKey,
-    this.boxName = 'taiwan_brawl_message_events',
+    this.boxName = defaultBoxName,
   });
+
+  static const defaultBoxName = 'taiwan_brawl_message_events';
 
   final List<int> encryptionKey;
   final String boxName;
