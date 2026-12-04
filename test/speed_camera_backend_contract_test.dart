@@ -92,6 +92,7 @@ void main() {
       expect(catalog.version, manifest['version']);
       expect(catalog.points.length, manifest['recordCount']);
       expect(catalog.points.every((point) => point.isMobile), isTrue);
+      expect(catalog.points.any((point) => point.isApproximate), isTrue);
       expect(requests, hasLength(2));
       expect(requests.first.url.path, '/api/speed-cameras/manifest');
       expect(requests.last.url.queryParameters['version'], catalog.version);

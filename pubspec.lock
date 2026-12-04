@@ -1052,8 +1052,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: b2be041480f9612fbcb6effe75a30f4c15998f85
-      resolved-ref: b2be041480f9612fbcb6effe75a30f4c15998f85
+      ref: efa1f90b4c8f416f0af94230e63d8b95e376a1b6
+      resolved-ref: efa1f90b4c8f416f0af94230e63d8b95e376a1b6
       url: "https://github.com/Yunitrish006006/taiwan_speed_camera.git"
     source: git
     version: "0.1.0"
