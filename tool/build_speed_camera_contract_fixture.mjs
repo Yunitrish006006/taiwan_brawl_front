@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { handleSpeedCameraRequest } from '../../taiwan_brawl_back/src/api/speed_camera_api.js';
 import { syncOfficialSpeedCameraData } from '../../taiwan_brawl_back/src/speed_camera/sync.js';
+import { syncMobileCatalog } from '../../taiwan_brawl_back/src/speed_camera/mobile_catalog.js';
 
 const entries = new Map();
 const env = { SPEED_CAMERA_DATA: {
@@ -15,6 +16,9 @@ const csv = [
   ].join(',')),
 ].join('\n');
 await syncOfficialSpeedCameraData(env, async () => new Response(csv));
+const mobileHtml = `移動式測速 經度 緯度<table>${Array.from({ length: 6 }, (_, i) =>
+  `<tr>${[i + 1, `移動測試路${i}`, 50, '雙向', 120.5 + i / 1000, 24.1].map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</table>`;
+await syncMobileCatalog(env, async () => new Response(mobileHtml));
 
 async function request(path) {
   const url = new URL('https://example.test/api/speed-cameras/' + path);
@@ -25,4 +29,6 @@ async function request(path) {
 
 const manifest = await request('manifest');
 const snapshot = await request('snapshot?version=' + manifest.version);
-await writeFile(process.argv[2], JSON.stringify({ manifest, snapshot }));
+const mobileManifest = await request('manifest?dataset=mobile');
+const mobileSnapshot = await request('snapshot?dataset=mobile&version=' + mobileManifest.version);
+await writeFile(process.argv[2], JSON.stringify({ manifest, snapshot, mobileManifest, mobileSnapshot }));
