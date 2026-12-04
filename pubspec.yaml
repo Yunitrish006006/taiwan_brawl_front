@@ -49,7 +49,7 @@ dependencies:
   taiwan_speed_camera:
     git:
       url: https://github.com/Yunitrish006006/taiwan_speed_camera.git
-      ref: efa1f90b4c8f416f0af94230e63d8b95e376a1b6
+      ref: eee27205aa4663fdb33ec572c07375825995aa37
   cupertino_icons: ^1.0.8
   firebase_core: ^4.9.0
   firebase_messaging: ^16.2.2
