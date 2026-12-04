@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:taiwan_brawl_messaging/taiwan_brawl_messaging.dart';
 
 import 'hive_messaging_store.dart';
@@ -36,7 +37,13 @@ Future<MessagingRuntime> restoreMessagingRuntime(
       credentials: credentials,
     );
     final keyProvider = SecureMessagingKeyProvider(credentials: credentials);
-    final key = await keyProvider.loadOrCreate('message-events');
+    final existingStore = await Hive.boxExists(
+      HiveMessageEventStore.defaultBoxName,
+    );
+    final key = await keyProvider.loadOrCreate(
+      'message-events',
+      allowCreate: !existingStore,
+    );
     final store = HiveMessageEventStore(encryptionKey: key);
     final authenticator = DeviceEventAuthenticator(
       localIdentity: deviceIdentity,

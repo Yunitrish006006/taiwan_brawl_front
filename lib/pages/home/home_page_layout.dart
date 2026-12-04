@@ -239,9 +239,8 @@ extension _HomePageLayout on _HomePageState {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.55),
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.55),
                   ),
                 ),
               ],
@@ -637,9 +636,8 @@ extension _HomePageLayout on _HomePageState {
                   Text(
                     subtitle,
                     style: TextStyle(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.onSurface.withValues(alpha: 0.55),
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.55),
                       fontSize: 13,
                       height: 1.5,
                     ),
@@ -702,9 +700,8 @@ extension _HomePageLayout on _HomePageState {
               ),
               child: Icon(
                 entry.icon,
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.6),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.6),
                 size: 22,
               ),
             ),
@@ -725,9 +722,8 @@ extension _HomePageLayout on _HomePageState {
                   Text(
                     t.text(entry.descriptionKey),
                     style: TextStyle(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.onSurface.withValues(alpha: 0.4),
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.4),
                       fontSize: 12,
                     ),
                   ),
@@ -736,9 +732,8 @@ extension _HomePageLayout on _HomePageState {
             ),
             Icon(
               Icons.chevron_right_rounded,
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurface.withValues(alpha: 0.27),
+              color: Theme.of(context).colorScheme.onSurface
+                  .withValues(alpha: 0.27),
               size: 20,
             ),
           ],
@@ -787,9 +782,8 @@ extension _HomePageLayout on _HomePageState {
                     Text(
                       '官方測速資料 · GPS 行車模式',
                       style: TextStyle(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withValues(alpha: 0.60),
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.60),
                         fontSize: 12,
                       ),
                     ),
@@ -798,9 +792,8 @@ extension _HomePageLayout on _HomePageState {
               ),
               Icon(
                 Icons.chevron_right_rounded,
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.50),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.50),
               ),
             ],
           ),
@@ -829,169 +822,180 @@ extension _HomePageLayout on _HomePageState {
     );
     final locale = context.watch<LocaleProvider>().locale;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 48),
+      padding: const EdgeInsets.fromLTRB(0, 20, 0, 48),
       children: [
-        // 區塊一：安裝橫幅（web only）
-        if (showInstallBanner) ...[
-          _animatedSection(begin: 0.0, end: 0.4, child: _buildInstallBanner(t)),
-          const SizedBox(height: 16),
-        ],
-
-        // 區塊二：歡迎語 + 使用者名稱
-        _animatedSection(
-          begin: 0.0,
-          end: 0.45,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                t.text('Welcome back'),
-                style: TextStyle(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.55),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.4,
+              // 區塊一：安裝橫幅（web only）
+              if (showInstallBanner) ...[
+                _animatedSection(
+                  begin: 0.0,
+                  end: 0.4,
+                  child: _buildInstallBanner(t),
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // 區塊二：歡迎語 + 使用者名稱
+              _animatedSection(
+                begin: 0.0,
+                end: 0.45,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t.text('Welcome back'),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.55),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      user.name,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 32,
+                        fontWeight: FontWeight.w300,
+                        letterSpacing: 0.1,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                user.name,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 32,
-                  fontWeight: FontWeight.w300,
-                  letterSpacing: 0.1,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 32),
+              const SizedBox(height: 32),
 
-        // 區塊三：遊戲模式標題
-        _animatedSection(
-          begin: 0.15,
-          end: 0.55,
-          child: Text(
-            'GAME MODES',
-            style: TextStyle(
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurface.withValues(alpha: 0.35),
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        for (var index = 0; index < gameEntries.length; index++) ...[
-          _animatedSection(
-            begin: 0.2,
-            end: 0.65,
-            child: _buildGameModeCard(
-              title:
-                  gameEntries[index].titleResolver?.call(locale) ??
-                  t.text(gameEntries[index].titleKey),
-              subtitle:
-                  gameEntries[index].descriptionResolver?.call(locale) ??
-                  t.text(gameEntries[index].descriptionKey),
-              tag: gameEntries[index].tag,
-              icon: gameEntries[index].icon,
-              accentColor: gameEntries[index].accentColor,
-              isPrimary: gameEntries[index].isPrimary,
-              onTap: () => _openRoute(gameEntries[index].routeName),
-            ),
-          ),
-          SizedBox(height: index == gameEntries.length - 1 ? 28 : 12),
-        ],
-
-        if (gameEntries.isEmpty) ...[
-          _animatedSection(
-            begin: 0.45,
-            end: 0.9,
-            child: _buildGameModeCard(
-              title: t.text('Choose games to play'),
-              subtitle: t.text(
-                'Enable games and download optional content in the game library.',
-              ),
-              tag: 'GAME LIBRARY',
-              icon: Icons.apps,
-              accentColor: PsnColors.playstationBlue,
-              isPrimary: true,
-              onTap: () => _openRoute('/game-library'),
-            ),
-          ),
-          const SizedBox(height: 28),
-        ],
-
-        if (collectionEntries.isNotEmpty) ...[
-          _animatedSection(
-            begin: 0.45,
-            end: 0.9,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'COLLECTION',
+              // 區塊三：遊戲模式標題
+              _animatedSection(
+                begin: 0.15,
+                end: 0.55,
+                child: Text(
+                  'GAME MODES',
                   style: TextStyle(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.35),
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.35),
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.2,
                   ),
                 ),
-                const SizedBox(height: 12),
-                for (final entry in collectionEntries) ...[
-                  _buildCollectionCard(entry, t),
-                  const SizedBox(height: 12),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 48),
-        ],
-
-        // 區塊六點五：行車安全工具
-        _animatedSection(
-          begin: 0.55,
-          end: 0.95,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'UTILITIES',
-                style: TextStyle(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.35),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
-                ),
               ),
               const SizedBox(height: 12),
-              _buildSpeedCameraCard(),
+
+              for (var index = 0; index < gameEntries.length; index++) ...[
+                _animatedSection(
+                  begin: 0.2,
+                  end: 0.65,
+                  child: _buildGameModeCard(
+                    title:
+                        gameEntries[index].titleResolver?.call(locale) ??
+                        t.text(gameEntries[index].titleKey),
+                    subtitle:
+                        gameEntries[index].descriptionResolver?.call(locale) ??
+                        t.text(gameEntries[index].descriptionKey),
+                    tag: gameEntries[index].tag,
+                    icon: gameEntries[index].icon,
+                    accentColor: gameEntries[index].accentColor,
+                    isPrimary: gameEntries[index].isPrimary,
+                    onTap: () => _openRoute(gameEntries[index].routeName),
+                  ),
+                ),
+                SizedBox(height: index == gameEntries.length - 1 ? 28 : 12),
+              ],
+
+              if (gameEntries.isEmpty) ...[
+                _animatedSection(
+                  begin: 0.45,
+                  end: 0.9,
+                  child: _buildGameModeCard(
+                    title: t.text('Choose games to play'),
+                    subtitle: t.text(
+                      'Enable games and download optional content in the game library.',
+                    ),
+                    tag: 'GAME LIBRARY',
+                    icon: Icons.apps,
+                    accentColor: PsnColors.playstationBlue,
+                    isPrimary: true,
+                    onTap: () => _openRoute('/game-library'),
+                  ),
+                ),
+                const SizedBox(height: 28),
+              ],
+
+              if (collectionEntries.isNotEmpty) ...[
+                _animatedSection(
+                  begin: 0.45,
+                  end: 0.9,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'COLLECTION',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: 0.35),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      for (final entry in collectionEntries) ...[
+                        _buildCollectionCard(entry, t),
+                        const SizedBox(height: 12),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 48),
+              ],
+
+              // 區塊六點五：行車安全工具
+              _animatedSection(
+                begin: 0.55,
+                end: 0.95,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'UTILITIES',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.35),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildSpeedCameraCard(),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 30),
             ],
           ),
         ),
-        const SizedBox(height: 30),
 
         // 區塊七：廣告 Banner（iOS / Android only）
-        _animatedSection(
-          begin: 0.6,
-          end: 1.0,
-          child: const Center(child: AdBannerWidget()),
-        ),
+        _animatedSection(begin: 0.6, end: 1.0, child: const AdBannerWidget()),
         const SizedBox(height: 16),
 
         // 區塊八：版本號
-        _animatedSection(begin: 0.6, end: 1.0, child: const AppVersionText()),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: _animatedSection(
+            begin: 0.6,
+            end: 1.0,
+            child: const AppVersionText(),
+          ),
+        ),
       ],
     );
   }
