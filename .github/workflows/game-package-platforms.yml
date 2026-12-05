@@ -34,7 +34,10 @@ on:
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - 'analysis_options.yaml'
+  # Feature branches are covered by the pull_request event. A main-branch
+  # push still validates the merged result; workflow_dispatch remains available.
   push:
+    branches: [main]
     paths:
       - '.github/workflows/game-package-platforms.yml'
       - 'packages/games/**'
