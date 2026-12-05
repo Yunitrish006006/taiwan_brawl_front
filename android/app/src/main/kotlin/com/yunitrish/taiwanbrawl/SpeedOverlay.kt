@@ -1,5 +1,6 @@
 package com.yunitrish.taiwanbrawl
 
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
 import android.util.TypedValue
@@ -17,10 +18,10 @@ import android.text.style.RelativeSizeSpan
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
-import android.widget.TextView
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import kotlin.math.ceil
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 internal class SpeedOverlay(private val activity: Activity) {
@@ -29,10 +30,15 @@ internal class SpeedOverlay(private val activity: Activity) {
     private var ink = Color.WHITE
     private var fill = Color.rgb(17, 31, 43)
     private var speedPx = 0f
+    private var detailPx = 0f
     private fun sp(value: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, activity.resources.displayMetrics)
     private var background = false
     private var reading: CharSequence? = null
-    private var panel: TextView? = null
+    private var panel: SpeedOverlayView? = null
+    private val refreshClock = SpeedRefreshClock()
+    private var animator: ValueAnimator? = null
+    private var refreshProgress = 0f
+    private var refreshVisible = false
     private fun dp(value: Int) = (activity.resources.displayMetrics.density * value).roundToInt()
 
     @Suppress("DEPRECATION")
@@ -57,20 +63,24 @@ internal class SpeedOverlay(private val activity: Activity) {
                 "clear" -> clear()
                 "update" -> {
                     val requestedSp = (call.argument<Int>("sizeSp") ?: 176).coerceIn(32, 352)
-                    val speed = call.argument<Int>("speed")?.toString() ?: "—"
+                    val speedValue = call.argument<Int>("speed")
+                    val speed = speedValue?.toString() ?: "—"
                     ink = call.argument<Number>("ink")?.toInt() ?: Color.WHITE
                     val rgb = call.argument<Number>("fill")?.toInt() ?: Color.rgb(17, 31, 43)
                     val transparency = (call.argument<Int>("transparency") ?: 0).coerceIn(0, 100)
                     fill = Color.argb(((100 - transparency) * 2.55).roundToInt(),
                         Color.red(rgb), Color.green(rgb), Color.blue(rgb))
                     sizePanel(requestedSp, speed)
-                    val distance = call.argument<Int>("distance")
+                    val sample = call.argument<Number>("sampleTimeMs")?.toLong()
+                    updateRefresh(if (speedValue == null) null else sample)
+                    val limit = SpeedOverlayText.limit(speedValue, call.argument<Int>("limit"))
+                    val distance = SpeedOverlayText.distance(call.argument<Int>("distance"))
                     reading = SpannableStringBuilder(speed).apply {
-                        if (distance != null) {
+                        for (detail in listOfNotNull(limit, distance)) {
                             append('\n')
                             val start = length
-                            append("剩餘 ${distance} 公尺")
-                            setSpan(RelativeSizeSpan(sp(22f) / speedPx), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            append(detail)
+                            setSpan(RelativeSizeSpan(detailPx / speedPx), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                         }
                     }
                     refresh()
@@ -84,25 +94,60 @@ internal class SpeedOverlay(private val activity: Activity) {
     }
 
     private fun sizePanel(requestedSp: Int, speed: String) {
-        val available = (activity.resources.displayMetrics.widthPixels - dp(28)).coerceAtLeast(1)
+        val display = activity.resources.displayMetrics
+        val available = (minOf(display.widthPixels, display.heightPixels) - dp(8)).coerceAtLeast(1)
         measure.textSize = sp(requestedSp.toFloat())
         val pairWidth = measure.measureText("88")
         val pairSize = measure.textSize * (available / pairWidth).coerceAtMost(1f)
         measure.textSize = pairSize
-        val pairHeight = ceil(measure.descent() - measure.ascent()).toInt()
-        val speedWidth = measure.measureText(speed)
+        val scaledPairWidth = measure.measureText("88")
+        val pairHeight = measure.descent() - measure.ascent()
+        val speedWidth = measure.measureText(speed).coerceAtLeast(1f)
         measure.textSize = sp(22f)
-        val distanceWidth = measure.measureText("剩餘 9999 公尺")
-        val innerWidth = ceil(maxOf(pairWidth, distanceWidth)).toInt().coerceAtMost(available)
-        speedPx = pairSize * (innerWidth / speedWidth).coerceAtMost(1f)
-        val width = dp(28) + innerWidth
-        val height = dp(16) + pairHeight + ceil(measure.fontSpacing).toInt() + dp(2)
-        if (layout.width != width || layout.height != height) {
-            layout.width = width
-            layout.height = height
-            layout.x = layout.x.coerceIn(0, (activity.resources.displayMetrics.widthPixels - width).coerceAtLeast(0))
-            layout.y = layout.y.coerceIn(0, (activity.resources.displayMetrics.heightPixels - height).coerceAtLeast(0))
+        val detailWidth = maxOf(measure.measureText("剩餘 9999 公尺"),
+            measure.measureText("前方限速 130・超過 250"))
+        val detailHeight = measure.fontSpacing
+        val contentWidth = maxOf(scaledPairWidth, detailWidth)
+        val contentHeight = pairHeight + 2f * detailHeight
+        // A circle encloses the fixed two-digit speed and both optional detail
+        // rows. Reduce the whole panel only when it would exceed the screen.
+        val desiredDiameter = hypot(contentWidth.toDouble(), contentHeight.toDouble()).toFloat() + dp(24)
+        val scale = (available / desiredDiameter).coerceAtMost(1f)
+        speedPx = pairSize * scale * (scaledPairWidth / speedWidth).coerceAtMost(1f)
+        detailPx = sp(22f) * scale
+        val side = ceil(desiredDiameter * scale).toInt().coerceAtLeast(1)
+        if (layout.width != side || layout.height != side) {
+            layout.width = side
+            layout.height = side
+            layout.x = layout.x.coerceIn(0, (display.widthPixels - side).coerceAtLeast(0))
+            layout.y = layout.y.coerceIn(0, (display.heightPixels - side).coerceAtLeast(0))
             panel?.let { windows.updateViewLayout(it, layout) }
+        }
+    }
+
+    private fun updateRefresh(timestamp: Long?) {
+        if (timestamp == null) {
+            animator?.cancel()
+            animator = null
+            refreshClock.sample(null)
+            refreshVisible = false
+            refreshProgress = 0f
+            panel?.refreshVisible = false
+            return
+        }
+        val intervalMillis = refreshClock.sample(timestamp) ?: return
+        animator?.cancel()
+        refreshVisible = true
+        refreshProgress = 0f
+        panel?.refreshVisible = true
+        animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            this.duration = intervalMillis
+            interpolator = android.view.animation.LinearInterpolator()
+            addUpdateListener {
+                refreshProgress = it.animatedValue as Float
+                panel?.refreshProgress = refreshProgress
+            }
+            start()
         }
     }
 
@@ -112,6 +157,7 @@ internal class SpeedOverlay(private val activity: Activity) {
     }
 
     fun clear() {
+        updateRefresh(null)
         reading = null
         refresh()
     }
@@ -126,18 +172,24 @@ internal class SpeedOverlay(private val activity: Activity) {
         panel?.let {
             it.setTextSize(TypedValue.COMPLEX_UNIT_PX, speedPx)
             it.setTextColor(ink)
+            it.ringColor = ink
+            it.refreshVisible = refreshVisible
+            it.refreshProgress = refreshProgress
             (it.background as GradientDrawable).setColor(fill)
             it.text = text
             return
         }
-        val view = TextView(activity).apply {
+        val view = SpeedOverlayView(activity).apply {
+            ringColor = ink
+            refreshVisible = this@SpeedOverlay.refreshVisible
+            refreshProgress = this@SpeedOverlay.refreshProgress
             this.text = text
             setTextSize(TypedValue.COMPLEX_UNIT_PX, speedPx)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             includeFontPadding = false
             setTextColor(ink)
-            setPadding(dp(14), dp(8), dp(14), dp(8))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
             background = GradientDrawable().apply {
                 setColor(fill)
                 cornerRadius = dp(14).toFloat()
