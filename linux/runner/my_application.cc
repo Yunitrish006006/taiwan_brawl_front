@@ -52,6 +52,15 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "Taiwan Brawl");
   }
 
+  // Resolve the bundled icon relative to the executable, so the app can be
+  // launched from any working directory.
+  g_autofree gchar* executable = g_file_read_link("/proc/self/exe", nullptr);
+  if (executable != nullptr) {
+    g_autofree gchar* directory = g_path_get_dirname(executable);
+    g_autofree gchar* icon_path = g_build_filename(directory, "data", "app_icon.png", nullptr);
+    gtk_window_set_icon_from_file(window, icon_path, nullptr);
+  }
+
   gtk_window_set_default_size(window, 1280, 720);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
