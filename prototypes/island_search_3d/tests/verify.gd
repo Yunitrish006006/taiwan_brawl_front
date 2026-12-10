@@ -57,11 +57,18 @@ func run() -> void:
 	for spot in game.spots:
 		game.player.position = spot.position + Vector3(0, 0.05, 1.4)
 		game.player.rotation.y = 0
+		game.heading = 0
+		game.pitch = -0.5
+		game._update_camera()
 		await physics_frame
 		game._interact()
+		await physics_frame
 		game._interact()
 	check(game.run_state.bag.size() == 6, "Scene actions collect all six")
 	game.player.position = game.cart_position + Vector3(0, 0.05, 1.5)
+	game.heading = 0
+	game.pitch = -0.5
+	game._update_camera()
 	await physics_frame
 	game._interact()
 	check(game.run_state.complete(), "Scene unload completes run")
@@ -69,7 +76,6 @@ func run() -> void:
 	game.result_panel.hide()
 	game.run_state = RunState.new()
 	game._update_status()
-	for spot in game.spots: spot.marker.show()
 	game.player.position = Vector3(-3.3, 0.1, 3)
 	game.player.rotation.y = 0
 	game._update_camera()

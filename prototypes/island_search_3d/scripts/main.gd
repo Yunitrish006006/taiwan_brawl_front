@@ -145,7 +145,7 @@ func _build_world() -> void:
 	_build_cart()
 	var positions := [Vector3(4, 0, -1), Vector3(0, 0, -5.5), Vector3(-6, 0, -3), Vector3(1, 0, 3), Vector3(7, 0, 2.5), Vector3(-5, 0, -5.5)]
 	var names := ["棚下木箱", "海岸木箱", "椰樹下的包裹", "草叢", "舊桶", "碼頭工具箱"]
-	for i in 2:
+	for i in positions.size():
 		var root := Node3D.new()
 		add_child(root)
 		root.position = positions[i]
@@ -160,7 +160,7 @@ func _build_world() -> void:
 		_box(lid, Vector3(0, 0, 0.35), Vector3(0.82, 0.08, 0.72), mats.wood, true)
 		var item := _box(root, Vector3(0, 0.2, 0), Vector3(0.25, 0.2, 0.25), mats.metal)
 		item.visible = false
-		spots.append({"id": RunState.SPOT_IDS[i], "position": positions[i], "lid": lid, "item": item, "opened": false, "has_item": i == 0})
+		spots.append({"id": RunState.SPOT_IDS[i], "position": positions[i], "lid": lid, "item": item, "opened": false, "has_item": true})
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 37
@@ -351,6 +351,9 @@ func _interact() -> void:
 	if target == -2:
 		var count := run_state.unload()
 		hint.text = "已卸下 %d 件物品" % count
+		if run_state.complete():
+			result_label.text = "探索完成！\n已交付 %d / %d 件物品" % [run_state.delivered.size(), RunState.SPOT_IDS.size()]
+			result_panel.show()
 	elif target >= 0:
 		var spot := spots[target]
 		if not spot.opened:
