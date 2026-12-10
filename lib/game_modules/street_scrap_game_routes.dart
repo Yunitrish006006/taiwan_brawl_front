@@ -32,7 +32,6 @@ Widget _streetScrapRoute(BuildContext context) {
     return const GameLibraryPage();
   }
   final library = context.read<GameLibraryController>();
-  final assets = DefaultAssetBundle.of(context);
   final record = library.resourceRecord(
     street_scrap.streetScrapModuleId,
     street_scrap.streetScrapContentResourceId,
@@ -46,14 +45,8 @@ Widget _streetScrapRoute(BuildContext context) {
           street_scrap.streetScrapContentSchemaVersion &&
       record.version.isNotEmpty &&
       RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(record.sha256);
-  // The playable base content is bundled with the APK so a local/debug build
-  // remains playable even when the signed optional download is not published.
-  // A verified installed resource still takes precedence below.
-  const bundledContentAvailable = true;
-  final playableContentAvailable = contentInstalled || bundledContentAvailable;
-  final playableContentVersion = contentInstalled
-      ? record.version
-      : street_scrap.streetScrapContentResourceVersion;
+  final playableContentAvailable = contentInstalled;
+  final playableContentVersion = record?.version ?? '';
   final chapter5Record = library.resourceRecord(
     street_scrap.streetScrapModuleId,
     street_scrap.streetScrapChapter5ResourceId,
@@ -80,8 +73,7 @@ Widget _streetScrapRoute(BuildContext context) {
           street_scrap.streetScrapArtSchemaVersion &&
       artRecord.version.isNotEmpty &&
       RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(artRecord.sha256);
-  const bundledArtAvailable = true;
-  final playableArtAvailable = artInstalled || bundledArtAvailable;
+  final playableArtAvailable = artInstalled;
   final threadSpoolArtRecord = library.resourceRecord(
     street_scrap.streetScrapModuleId,
     street_scrap.streetScrapThreadSpoolArtResourceId,
@@ -248,15 +240,7 @@ Widget _streetScrapRoute(BuildContext context) {
           chapter5Installed: chapter5Installed,
           artInstalled: playableArtAvailable,
           readArt: () async {
-            if (!artInstalled) {
-              final data = await assets.load(
-                'packages/taiwan_brawl_game_street_scrap/resources/art/street-scrap-art-v0.1.0.png',
-              );
-              return data.buffer.asUint8List(
-                data.offsetInBytes,
-                data.lengthInBytes,
-              );
-            }
+            if (!artInstalled) return null;
             try {
               return await context
                   .read<GameResourceLibraryService>()
@@ -270,17 +254,9 @@ Widget _streetScrapRoute(BuildContext context) {
             }
           },
           threadSpoolArtInstalled:
-              threadSpoolArtInstalled || bundledArtAvailable,
+              threadSpoolArtInstalled,
           readThreadSpoolArt: () async {
-            if (!threadSpoolArtInstalled) {
-              final data = await assets.load(
-                'packages/taiwan_brawl_game_street_scrap/resources/art/street-scrap-art-thread-spool-v0.1.0.png',
-              );
-              return data.buffer.asUint8List(
-                data.offsetInBytes,
-                data.lengthInBytes,
-              );
-            }
+            if (!threadSpoolArtInstalled) return null;
             try {
               return await context
                   .read<GameResourceLibraryService>()
@@ -293,17 +269,9 @@ Widget _streetScrapRoute(BuildContext context) {
               return null;
             }
           },
-          materialAtlasInstalled: materialAtlasInstalled || bundledArtAvailable,
+          materialAtlasInstalled: materialAtlasInstalled,
           readMaterialAtlas: () async {
-            if (!materialAtlasInstalled) {
-              final data = await assets.load(
-                'packages/taiwan_brawl_game_street_scrap/resources/art/street-scrap-art-material-atlas-v0.3.0.png',
-              );
-              return data.buffer.asUint8List(
-                data.offsetInBytes,
-                data.lengthInBytes,
-              );
-            }
+            if (!materialAtlasInstalled) return null;
             try {
               return await context
                   .read<GameResourceLibraryService>()
@@ -316,17 +284,9 @@ Widget _streetScrapRoute(BuildContext context) {
               return null;
             }
           },
-          toolAtlasInstalled: toolAtlasInstalled || bundledArtAvailable,
+          toolAtlasInstalled: toolAtlasInstalled,
           readToolAtlas: () async {
-            if (!toolAtlasInstalled) {
-              final data = await assets.load(
-                'packages/taiwan_brawl_game_street_scrap/resources/art/street-scrap-art-tool-atlas-v0.1.0.png',
-              );
-              return data.buffer.asUint8List(
-                data.offsetInBytes,
-                data.lengthInBytes,
-              );
-            }
+            if (!toolAtlasInstalled) return null;
             try {
               return await context
                   .read<GameResourceLibraryService>()
@@ -340,17 +300,9 @@ Widget _streetScrapRoute(BuildContext context) {
             }
           },
           materialPackArtInstalled:
-              materialPackArtInstalled || bundledArtAvailable,
+              materialPackArtInstalled,
           readMaterialPackArt: () async {
-            if (!materialPackArtInstalled) {
-              final data = await assets.load(
-                'packages/taiwan_brawl_game_street_scrap/resources/art/street-scrap-art-material-pack-v0.1.0.png',
-              );
-              return data.buffer.asUint8List(
-                data.offsetInBytes,
-                data.lengthInBytes,
-              );
-            }
+            if (!materialPackArtInstalled) return null;
             try {
               return await context
                   .read<GameResourceLibraryService>()
@@ -364,17 +316,9 @@ Widget _streetScrapRoute(BuildContext context) {
             }
           },
           mineralPackArtInstalled:
-              mineralPackArtInstalled || bundledArtAvailable,
+              mineralPackArtInstalled,
           readMineralPackArt: () async {
-            if (!mineralPackArtInstalled) {
-              final data = await assets.load(
-                'packages/taiwan_brawl_game_street_scrap/resources/art/street-scrap-art-mineral-pack-v0.1.0.png',
-              );
-              return data.buffer.asUint8List(
-                data.offsetInBytes,
-                data.lengthInBytes,
-              );
-            }
+            if (!mineralPackArtInstalled) return null;
             try {
               return await context
                   .read<GameResourceLibraryService>()
@@ -388,17 +332,9 @@ Widget _streetScrapRoute(BuildContext context) {
             }
           },
           woodChipBundleArtInstalled:
-              woodChipBundleArtInstalled || bundledArtAvailable,
+              woodChipBundleArtInstalled,
           readWoodChipBundleArt: () async {
-            if (!woodChipBundleArtInstalled) {
-              final data = await assets.load(
-                'packages/taiwan_brawl_game_street_scrap/resources/art/street-scrap-art-wood-chip-bundle-v0.1.0.png',
-              );
-              return data.buffer.asUint8List(
-                data.offsetInBytes,
-                data.lengthInBytes,
-              );
-            }
+            if (!woodChipBundleArtInstalled) return null;
             try {
               return await context
                   .read<GameResourceLibraryService>()
@@ -412,17 +348,9 @@ Widget _streetScrapRoute(BuildContext context) {
             }
           },
           fishingSceneArtInstalled:
-              fishingSceneArtInstalled || bundledArtAvailable,
+              fishingSceneArtInstalled,
           readFishingSceneArt: () async {
-            if (!fishingSceneArtInstalled) {
-              final data = await assets.load(
-                'packages/taiwan_brawl_game_street_scrap/resources/art/dock-fishing-background-v0.1.0.png',
-              );
-              return data.buffer.asUint8List(
-                data.offsetInBytes,
-                data.lengthInBytes,
-              );
-            }
+            if (!fishingSceneArtInstalled) return null;
             try {
               return await context
                   .read<GameResourceLibraryService>()
@@ -436,17 +364,9 @@ Widget _streetScrapRoute(BuildContext context) {
             }
           },
           protagonistArtInstalled:
-              protagonistArtInstalled || bundledArtAvailable,
+              protagonistArtInstalled,
           readProtagonistArt: () async {
-            if (!protagonistArtInstalled) {
-              final data = await assets.load(
-                'packages/taiwan_brawl_game_street_scrap/resources/art/street-scrap-protagonist-v0.1.0.json',
-              );
-              return data.buffer.asUint8List(
-                data.offsetInBytes,
-                data.lengthInBytes,
-              );
-            }
+            if (!protagonistArtInstalled) return null;
             try {
               return await context
                   .read<GameResourceLibraryService>()
@@ -461,12 +381,7 @@ Widget _streetScrapRoute(BuildContext context) {
           },
           readContent: () async {
             try {
-              if (!contentInstalled) {
-                final bundled = await assets.loadString(
-                  'packages/taiwan_brawl_game_street_scrap/resources/data/street-scrap-content-chapters-0-4-v1.json',
-                );
-                return Uint8List.fromList(utf8.encode(bundled));
-              }
+              if (!contentInstalled) return null;
               final store = context
                   .read<GameResourceLibraryService>()
                   .contentStore;

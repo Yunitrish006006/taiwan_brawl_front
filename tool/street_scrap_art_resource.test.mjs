@@ -147,7 +147,7 @@ test('Street Scrap wood-chip bundle art is transparent, compact, and version-has
   assert.equal(bytes.length, 237875);
 });
 
-test('mineral-pack art stays optional end-to-end and the built-in fallback remains', async () => {
+test('mineral-pack art stays optional and requires downloaded resource bytes', async () => {
   const root = new URL('../', import.meta.url);
   const [registration, routes, entryPage, sprite] = await Promise.all([
     readFile(new URL('lib/game_modules/street_scrap_game_registration.dart', root), 'utf8'),
@@ -157,14 +157,14 @@ test('mineral-pack art stays optional end-to-end and the built-in fallback remai
   ]);
   assertOptionalPresentation(registration, 'streetScrapMineralPackArtResourceId', 'streetScrapMineralPackArtSha256');
   assert.match(registration, /validateStreetScrapArtBytes/);
-  assert.match(routes, /if \(!mineralPackArtInstalled\) \{\s*final (?:data|source|bundled) = await assets\.load(?:String)?\(/);
+  assert.match(routes, /if \(!mineralPackArtInstalled\) return null;/);
   assert.match(entryPage, /validateStreetScrapArtBytes\(mineralPackArtBytes\)/);
   assert.match(entryPage, /on Object\s*\{\s*mineralPackArtBytes = null;/);
   assert.match(sprite, /itemId == 'material\.mineral_pack'[\s\S]*?mineralPackSpriteBytes != null/);
   assert.match(sprite, /CustomPaint\(\s*painter: _StreetScrapPixelPainter/);
 });
 
-test('wood-chip bundle art stays optional end-to-end and falls back offline', async () => {
+test('wood-chip bundle art stays optional and requires downloaded resource bytes', async () => {
   const root = new URL('../', import.meta.url);
   const [registration, routes, entryPage, sprite] = await Promise.all([
     readFile(new URL('lib/game_modules/street_scrap_game_registration.dart', root), 'utf8'),
@@ -173,14 +173,14 @@ test('wood-chip bundle art stays optional end-to-end and falls back offline', as
     readFile(new URL('packages/games/street_scrap/lib/src/street_scrap_item_sprite.dart', root), 'utf8'),
   ]);
   assertOptionalPresentation(registration, 'streetScrapWoodChipBundleArtResourceId', 'streetScrapWoodChipBundleArtSha256');
-  assert.match(routes, /if \(!woodChipBundleArtInstalled\) \{\s*final (?:data|source|bundled) = await assets\.load(?:String)?\(/);
+  assert.match(routes, /if \(!woodChipBundleArtInstalled\) return null;/);
   assert.match(entryPage, /validateStreetScrapArtBytes\(woodChipBundleArtBytes\)/);
   assert.match(entryPage, /on Object\s*\{\s*woodChipBundleArtBytes = null;/);
   assert.match(sprite, /itemId == 'bundle\.wood_chip'[\s\S]*?woodChipBundleSpriteBytes != null/);
   assert.match(sprite, /CustomPaint\(\s*painter: _StreetScrapPixelPainter/);
 });
 
-test('fishing scene art stays optional, versioned and keeps its offline fallback', async () => {
+test('fishing scene art stays optional and requires downloaded resource bytes', async () => {
   const bytes = await readFile(fishingSceneResourcePath);
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   assert.match(
@@ -202,14 +202,14 @@ test('fishing scene art stays optional, versioned and keeps its offline fallback
     readFile(new URL('packages/games/street_scrap/lib/src/street_scrap_fishing_panel.dart', root), 'utf8'),
   ]);
   assertOptionalPresentation(registration, 'streetScrapFishingSceneArtResourceId', 'streetScrapFishingSceneArtSha256');
-  assert.match(routes, /if \(!fishingSceneArtInstalled\) \{\s*final (?:data|source|bundled) = await assets\.load(?:String)?\(/);
+  assert.match(routes, /if \(!fishingSceneArtInstalled\) return null;/);
   assert.match(entryPage, /validateStreetScrapFishingSceneArtBytes\(fishingSceneArtBytes\)/);
   assert.match(entryPage, /on Object\s*\{\s*fishingSceneArtBytes = null;/);
   assert.match(panel, /if \(artBytes case final bytes\?\)[\s\S]*?Image\.memory/);
   assert.match(panel, /painter: _FishingSceneFallbackPainter\(\)/);
 });
 
-test('tool atlas is registered as an optional presentation pack with safe fallback', async () => {
+test('tool atlas is an optional downloaded presentation pack', async () => {
   const root = new URL('../', import.meta.url);
   const [registration, routes, entryPage, sprite] = await Promise.all([
     readFile(new URL('lib/game_modules/street_scrap_game_registration.dart', root), 'utf8'),
@@ -219,14 +219,14 @@ test('tool atlas is registered as an optional presentation pack with safe fallba
   ]);
   assertOptionalPresentation(registration, 'streetScrapToolAtlasResourceId', 'streetScrapToolAtlasSha256');
   assert.match(registration, /streetScrapToolAtlasResourceId[\s\S]*?validateStreetScrapToolAtlasBytes/);
-  assert.match(routes, /if \(!toolAtlasInstalled\) \{\s*final (?:data|source|bundled) = await assets\.load(?:String)?\(/);
+  assert.match(routes, /if \(!toolAtlasInstalled\) return null;/);
   assert.match(entryPage, /validateStreetScrapToolAtlasBytes\(toolAtlasBytes\)/);
   assert.match(entryPage, /on Object\s*\{\s*toolAtlasBytes = null;/);
   assert.match(sprite, /toolAtlasBytes != null && _toolAtlasCell != null/);
   assert.match(sprite, /CustomPaint\(\s*painter: _StreetScrapPixelPainter/);
 });
 
-test('protagonist art is a versioned optional pack with a lightweight shell fallback', async () => {
+test('protagonist art is an optional downloaded pack with shell rendering fallback', async () => {
   const payload = await readFile(protagonistResourcePath);
   const sha256 = createHash('sha256').update(payload).digest('hex');
   const decoded = JSON.parse(payload.toString('utf8'));
@@ -255,7 +255,7 @@ test('protagonist art is a versioned optional pack with a lightweight shell fall
   assertOptionalPresentation(registration, 'streetScrapProtagonistArtResourceId', 'streetScrapProtagonistArtSha256');
   assert.match(registration, /validateStreetScrapProtagonistArtBytes/);
   assert.match(routes, /protagonistArtInstalled/);
-  assert.match(routes, /if \(!protagonistArtInstalled\) \{\s*final (?:data|source|bundled) = await assets\.load(?:String)?\(/);
+  assert.match(routes, /if \(!protagonistArtInstalled\) return null;/);
   assert.match(entryPage, /StreetScrapProtagonistArt\.fromPayload/);
   assert.match(entryPage, /protagonistArt = null;/);
   assert.match(sprite, /Image\.memory/);

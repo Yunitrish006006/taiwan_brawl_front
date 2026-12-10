@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +15,8 @@ import 'package:taiwan_brawl/services/auth_remote_source.dart';
 import 'package:taiwan_brawl/services/auth_service.dart';
 import 'package:taiwan_brawl/services/game_library_controller.dart';
 import 'package:taiwan_brawl/services/game_library_store.dart';
+import 'package:taiwan_brawl/services/game_resource_content_store.dart';
+import 'package:taiwan_brawl/services/game_resource_library_service.dart';
 import 'package:taiwan_brawl/game_modules/game_module_manifest.dart';
 import 'package:taiwan_brawl_game_street_scrap/street_scrap_content.dart';
 import 'package:taiwan_brawl_game_street_scrap/taiwan_brawl_game_street_scrap.dart'
@@ -37,6 +42,35 @@ class _BaseContentAssetBundle extends CachingAssetBundle {
     return SynchronousFuture(content);
   }
 }
+
+class _FixtureContentStore implements GameResourceContentStore {
+  _FixtureContentStore(this.content);
+  Uint8List? content;
+
+  @override
+  Future<Uint8List?> readActive(String moduleId, String resourceId) async =>
+      resourceId == streetScrapContentResourceId ? content : null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FixtureResourceLibrary implements GameResourceLibraryService {
+  _FixtureResourceLibrary(this.contentStore);
+  @override
+  final GameResourceContentStore contentStore;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+GameResourceInstallRecord _installedContent() => GameResourceInstallRecord(
+  moduleId: streetScrapModuleId,
+  resourceId: streetScrapContentResourceId,
+  version: streetScrapContentResourceVersion,
+  sha256: streetScrapContentSha256,
+  payloadSchemaVersion: streetScrapContentSchemaVersion,
+  status: GameResourceInstallStatus.installed,
+);
 
 class _MemoryStore implements GameLibraryStore {
   _MemoryStore({Map<String, GameResourceInstallRecord> records = const {}})
@@ -295,12 +329,17 @@ void main() {
   });
 
   testWidgets(
-    'enabled route plays bundled content and reloads after returning from Library',
+    'downloaded content plays and missing bytes fail closed after returning from Library',
     (tester) async {
       final content = await tester.runAsync(
-        () => rootBundle.loadString(_baseContentAsset),
+        () => File(
+          'packages/games/street_scrap/resources/data/street-scrap-content-chapters-0-4-v1.json',
+        ).readAsString(),
       );
-      final assets = _BaseContentAssetBundle(content!);
+      final resourceStore = _FixtureContentStore(
+        Uint8List.fromList(utf8.encode(content!)),
+      );
+      final assets = _BaseContentAssetBundle(content);
       final game = find.byType(StreetScrapInventoryPage);
       final authRemote = _AuthRemoteSource();
       final auth = AuthService(remoteSource: authRemote);
@@ -329,7 +368,12 @@ void main() {
             ],
           ),
         ]),
-        store: _MemoryStore(),
+        store: _MemoryStore(
+          records: {
+            '$streetScrapModuleId:$streetScrapContentResourceId':
+                _installedContent(),
+          },
+        ),
       );
       await library.initialize();
       await library.setModuleEnabled(streetScrapModuleId, true);
@@ -348,6 +392,9 @@ void main() {
                 value: library,
               ),
               ChangeNotifierProvider<AuthService>.value(value: auth),
+              Provider<GameResourceLibraryService>.value(
+                value: _FixtureResourceLibrary(resourceStore),
+              ),
               Provider<progress.StreetScrapProgressStore>.value(
                 value: progressStore,
               ),
@@ -379,16 +426,7 @@ void main() {
       tester.widget<StreetScrapInventoryPage>(game).onOpenLibrary!();
       await tester.pumpAndSettle();
       expect(find.text('Library destination'), findsOneWidget);
-      await library.recordResourceState(
-        GameResourceInstallRecord(
-          moduleId: streetScrapModuleId,
-          resourceId: streetScrapContentResourceId,
-          version: streetScrapContentResourceVersion,
-          sha256: streetScrapContentSha256,
-          payloadSchemaVersion: streetScrapContentSchemaVersion,
-          status: GameResourceInstallStatus.installed,
-        ),
-      );
+      resourceStore.content = null;
       Navigator.of(tester.element(find.text('Library destination'))).pop();
       await tester.pumpAndSettle();
       expect(
@@ -405,9 +443,14 @@ void main() {
     'formal game route is read-only in a second tab and writable after reopen',
     (tester) async {
       final content = await tester.runAsync(
-        () => rootBundle.loadString(_baseContentAsset),
+        () => File(
+          'packages/games/street_scrap/resources/data/street-scrap-content-chapters-0-4-v1.json',
+        ).readAsString(),
       );
-      final assets = _BaseContentAssetBundle(content!);
+      final resourceStore = _FixtureContentStore(
+        Uint8List.fromList(utf8.encode(content!)),
+      );
+      final assets = _BaseContentAssetBundle(content);
       final game = find.byType(StreetScrapInventoryPage);
       final auth = AuthService(remoteSource: _AuthRemoteSource());
       await auth.verifyGoogleToken('test-token');
@@ -415,7 +458,12 @@ void main() {
       final progressStore = _MemoryProgressStore();
       final library = GameLibraryController(
         catalog: bundledGameCatalog,
-        store: _MemoryStore(),
+        store: _MemoryStore(
+          records: {
+            '$streetScrapModuleId:$streetScrapContentResourceId':
+                _installedContent(),
+          },
+        ),
       );
       await library.initialize();
       await library.setModuleEnabled(streetScrapModuleId, true);
@@ -434,6 +482,9 @@ void main() {
                 value: library,
               ),
               ChangeNotifierProvider<AuthService>.value(value: auth),
+              Provider<GameResourceLibraryService>.value(
+                value: _FixtureResourceLibrary(resourceStore),
+              ),
               Provider<progress.StreetScrapProgressStore>.value(
                 value: progressStore,
               ),
@@ -495,6 +546,52 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('uninstalled content opens the download prompt', (tester) async {
+    final auth = AuthService(remoteSource: _AuthRemoteSource());
+    await auth.verifyGoogleToken('test-token');
+    addTearDown(auth.dispose);
+    final library = GameLibraryController(
+      catalog: bundledGameCatalog,
+      store: _MemoryStore(),
+    );
+    await library.initialize();
+    await library.setModuleEnabled(streetScrapModuleId, true);
+    final locale = LocaleProvider(
+      defaultLocale: 'en',
+      translationResolver: (_) => const {},
+    );
+    addTearDown(locale.dispose);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<GameLibraryController>.value(value: library),
+          ChangeNotifierProvider<AuthService>.value(value: auth),
+          Provider<progress.StreetScrapProgressStore>.value(
+            value: _MemoryProgressStore(),
+          ),
+          ChangeNotifierProvider<LocaleProvider>.value(value: locale),
+        ],
+        child: MaterialApp(
+          initialRoute: '/street-scrap',
+          routes: {
+            ...gameModuleRoutes,
+            '/game-library': (_) =>
+                const Scaffold(body: Text('Library destination')),
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Neighborhood content is not installed'),
+      findsOneWidget,
+    );
+    expect(find.byType(StreetScrapInventoryPage), findsNothing);
+    await tester.tap(find.text('Open Game Library'));
+    await tester.pumpAndSettle();
+    expect(find.text('Library destination'), findsOneWidget);
+  });
 
   testWidgets('installed metadata with unavailable local bytes fails closed', (
     tester,
