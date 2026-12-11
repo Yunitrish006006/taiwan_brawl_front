@@ -3,8 +3,7 @@ import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// Keep bundled Street Scrap art available on a first offline launch. The
-// current renderer, app code, and bundled art together use about 49 MiB.
+// The shell is cached up front; game assets are fetched when their game opens.
 const MAX_SHELL_BYTES = 52 * 1024 * 1024;
 const WORKER_VERSION_PATTERN = /const BUILD_VERSION = '[^']+';/;
 const WORKER_VERSION_TEMPLATE = "const BUILD_VERSION = 'development';";
@@ -30,6 +29,49 @@ const fixedAssets = [
   'favicon.png',
 ];
 
+// Keep shared/non-game chunks available for the existing offline account and
+// chat flows, while fetching chunks used exclusively by games on first entry.
+const gameDeferredPrefixes = new Set([
+  'game', 'island', 'archery_page', 'royale_arena_lib', 'street_scrap_page',
+]);
+const shellDeferredPrefixes = new Set([
+  'speed_camera', 'card_management', 'role_management', 'auth_page',
+  'profile_page', 'dm_page_lib', 'friend_search_lib',
+]);
+
+function shellDeferredParts(source) {
+  const allParts = new Set(source.match(/main\.dart\.js_[0-9]+\.part\.js/g) ?? []);
+  if (allParts.size === 0) return [];
+  const table = /deferredLibraryParts:\{([^}]*)\},\s*deferredPartUris:(\[[^\]]*\])/.exec(source);
+  if (!table) throw new Error('Cannot classify deferred Web libraries for offline shell');
+  const uris = JSON.parse(table[2]);
+  const game = new Set();
+  const shell = new Set();
+  const entries = [...table[1].matchAll(/(?:"([^"]+)"|([A-Za-z_$][\w$]*)):\[([^\]]*)\]/g)];
+  const unmatched = entries.reduce((rest, entry) => rest.replace(entry[0], ''), table[1]);
+  if (entries.length === 0 || unmatched.replaceAll(',', '').trim() !== '') {
+    throw new Error('Cannot parse complete deferred Web library map');
+  }
+  if ([...allParts].some((part) => !uris.includes(part))) {
+    throw new Error('Deferred Web part is missing from library map');
+  }
+  for (const [, quotedPrefix, barePrefix, indices] of entries) {
+    const prefix = quotedPrefix ?? barePrefix;
+    const isGame = gameDeferredPrefixes.has(prefix) || /^game\.[0-9]+$/.test(prefix);
+    const target = isGame ? game :
+      shellDeferredPrefixes.has(prefix) ? shell : null;
+    if (!target) throw new Error(`Unclassified deferred Web library: ${prefix}`);
+    for (const index of indices.split(',').filter(Boolean)) {
+      const uri = uris[Number(index)];
+      if (!/^main\.dart\.js_[0-9]+\.part\.js$/.test(uri ?? '')) {
+        throw new Error(`Invalid deferred Web part for ${prefix}`);
+      }
+      target.add(uri);
+    }
+  }
+  return [...allParts].filter((uri) => !game.has(uri) || shell.has(uri));
+}
+
 async function addFilesRecursively(buildRoot, relativeDirectory, assets) {
   const directory = resolve(buildRoot, relativeDirectory);
   const root = resolve(buildRoot);
@@ -42,6 +84,12 @@ async function addFilesRecursively(buildRoot, relativeDirectory, assets) {
   });
   for (const entry of entries) {
     const path = `${relativeDirectory}/${entry.name}`;
+    if (relativeDirectory === 'assets/packages' && entry.isDirectory() &&
+        (entry.name.startsWith('taiwan_brawl_game_') ||
+         entry.name === 'taiwan_brawl_minesweeper' ||
+         entry.name === 'island_flutter_scene')) {
+      continue;
+    }
     if (entry.isDirectory()) {
       await addFilesRecursively(buildRoot, path, assets);
     } else if (entry.isFile()) {
@@ -53,8 +101,8 @@ async function addFilesRecursively(buildRoot, relativeDirectory, assets) {
 export async function buildOfflineShellManifest(buildDirectory) {
   const buildRoot = resolve(buildDirectory);
   const assets = new Set(fixedAssets);
-  // Package images and shaders are bundled with the app, not optional resource
-  // packs. Cache them with the shell so offline routes do not render empty art.
+  // Cache shared package assets and shaders, but fetch game assets on demand.
+  // The service worker caches a successfully requested asset for later offline use.
   await addFilesRecursively(buildRoot, 'assets/packages', assets);
   await addFilesRecursively(buildRoot, 'assets/shaders', assets);
   const mainSource = await readFile(resolve(buildRoot, 'main.dart.js'), 'utf8');
@@ -86,8 +134,8 @@ export async function buildOfflineShellManifest(buildDirectory) {
     WORKER_VERSION_PATTERN,
     WORKER_VERSION_TEMPLATE,
   );
-  for (const match of mainSource.matchAll(/main\.dart\.js_[0-9]+\.part\.js/g)) {
-    assets.add(match[0]);
+  for (const part of shellDeferredParts(mainSource)) {
+    assets.add(part);
   }
   for (const path of assets) {
     if (path.startsWith('api/') || path.startsWith('game-resources/')) {
