@@ -144,3 +144,31 @@ test('offline navigation falls back to the pinned shell after cache install', as
   });
   assert.equal(await (await navigationResponse).text(), 'cached-shell');
 });
+
+test('game assets are cached only after first use and then work offline', async () => {
+  let online = true;
+  const gamePath = '/assets/packages/taiwan_brawl_game_street_scrap/assets/search/sky.png';
+  const manifest = { schemaVersion: 1, version: 'development', assets: ['/index.html'] };
+  const { handlers, cacheMap } = createWorker({
+    fetchImpl: async (input) => {
+      const url = new URL(typeof input === 'string' ? input : input.url);
+      if (!online) throw new Error('offline');
+      if (url.pathname === '/offline-shell-manifest.json') return Response.json(manifest);
+      return new Response(url.pathname === gamePath ? 'game-image' : 'shell', {
+        headers: { 'content-type': url.pathname === '/index.html' ? 'text/html' : 'image/png' },
+      });
+    },
+  });
+  let install;
+  handlers.get('install')({ waitUntil(promise) { install = promise; } });
+  await install;
+  const cache = cacheMap.get('taiwan-brawl-app-shell-development');
+  assert.equal(await cache.match(`https://app.test${gamePath}`), null);
+  const request = { method: 'GET', mode: 'cors', url: `https://app.test${gamePath}` };
+  let response;
+  handlers.get('fetch')({ request, respondWith(promise) { response = promise; } });
+  assert.equal(await (await response).text(), 'game-image');
+  online = false;
+  handlers.get('fetch')({ request, respondWith(promise) { response = promise; } });
+  assert.equal(await (await response).text(), 'game-image');
+});

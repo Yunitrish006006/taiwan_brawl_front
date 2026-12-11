@@ -3,8 +3,7 @@ import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// Keep bundled Street Scrap art available on a first offline launch. The
-// current renderer, app code, and bundled art together use about 49 MiB.
+// The shell is cached up front; game assets are fetched when their game opens.
 const MAX_SHELL_BYTES = 52 * 1024 * 1024;
 const WORKER_VERSION_PATTERN = /const BUILD_VERSION = '[^']+';/;
 const WORKER_VERSION_TEMPLATE = "const BUILD_VERSION = 'development';";
@@ -42,6 +41,12 @@ async function addFilesRecursively(buildRoot, relativeDirectory, assets) {
   });
   for (const entry of entries) {
     const path = `${relativeDirectory}/${entry.name}`;
+    if (relativeDirectory === 'assets/packages' && entry.isDirectory() &&
+        (entry.name.startsWith('taiwan_brawl_game_') ||
+         entry.name === 'taiwan_brawl_minesweeper' ||
+         entry.name === 'island_flutter_scene')) {
+      continue;
+    }
     if (entry.isDirectory()) {
       await addFilesRecursively(buildRoot, path, assets);
     } else if (entry.isFile()) {
@@ -53,8 +58,8 @@ async function addFilesRecursively(buildRoot, relativeDirectory, assets) {
 export async function buildOfflineShellManifest(buildDirectory) {
   const buildRoot = resolve(buildDirectory);
   const assets = new Set(fixedAssets);
-  // Package images and shaders are bundled with the app, not optional resource
-  // packs. Cache them with the shell so offline routes do not render empty art.
+  // Cache shared package assets and shaders, but fetch game assets on demand.
+  // The service worker caches a successfully requested asset for later offline use.
   await addFilesRecursively(buildRoot, 'assets/packages', assets);
   await addFilesRecursively(buildRoot, 'assets/shaders', assets);
   const mainSource = await readFile(resolve(buildRoot, 'main.dart.js'), 'utf8');

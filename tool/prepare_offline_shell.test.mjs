@@ -28,6 +28,9 @@ test('offline shell manifest pins app code and renderer but excludes optional da
       'assets/game/street-scrap-content-v1.json',
       'assets/packages/taiwan_brawl_game_street_scrap/assets/fallback/rag_piece_v1.png',
       'assets/packages/taiwan_brawl_game_street_scrap/assets/audio/scrap_tap.wav',
+      'assets/packages/taiwan_brawl_game_household/assets/courtyard_house.png',
+      'assets/packages/island_flutter_scene/assets/quay/canvas.jpg',
+      'assets/packages/taiwan_brawl_minesweeper/assets/board.png',
       'assets/shaders/ink_sparkle.frag',
     ];
     for (const path of files) {
@@ -56,8 +59,11 @@ test('offline shell manifest pins app code and renderer but excludes optional da
     assert.ok(manifest.assets.includes('/display_context.js'));
     assert.ok(manifest.assets.includes('/street_scrap_writer_lock.js'));
     assert.ok(manifest.assets.includes('/assets/packages/cupertino_icons/assets/CupertinoIcons.ttf'));
-    assert.ok(manifest.assets.includes('/assets/packages/taiwan_brawl_game_street_scrap/assets/fallback/rag_piece_v1.png'));
-    assert.ok(manifest.assets.includes('/assets/packages/taiwan_brawl_game_street_scrap/assets/audio/scrap_tap.wav'));
+    assert.ok(!manifest.assets.includes('/assets/packages/taiwan_brawl_game_street_scrap/assets/fallback/rag_piece_v1.png'));
+    assert.ok(!manifest.assets.includes('/assets/packages/taiwan_brawl_game_street_scrap/assets/audio/scrap_tap.wav'));
+    assert.ok(!manifest.assets.includes('/assets/packages/taiwan_brawl_game_household/assets/courtyard_house.png'));
+    assert.ok(!manifest.assets.includes('/assets/packages/island_flutter_scene/assets/quay/canvas.jpg'));
+    assert.ok(!manifest.assets.includes('/assets/packages/taiwan_brawl_minesweeper/assets/board.png'));
     assert.ok(manifest.assets.includes('/assets/shaders/ink_sparkle.frag'));
     assert.ok(manifest.assets.includes('/canvaskit/chromium/canvaskit.wasm'));
     assert.ok(!manifest.assets.includes('/assets/assets/audio/scrap_tap.wav'));
