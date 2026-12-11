@@ -37,7 +37,7 @@ test('offline shell manifest pins app code and renderer but excludes optional da
       const fullPath = join(root, path);
       await mkdir(join(fullPath, '..'), { recursive: true });
       const contents = path === 'main.dart.js'
-        ? 'load("main.dart.js_5.part.js"); load("main.dart.js_12.part.js");'
+        ? 'deferredLibraryParts:{auth_page:[0],"game.1":[0,1],street_scrap_page:[1]},deferredPartUris:["main.dart.js_5.part.js","main.dart.js_12.part.js"]'
         : path === 'assets/FontManifest.json'
           ? JSON.stringify([
               { family: 'MaterialIcons', fonts: [{ asset: 'fonts/MaterialIcons-Regular.otf' }] },
@@ -54,7 +54,8 @@ test('offline shell manifest pins app code and renderer but excludes optional da
     assert.match(manifest.version, /^[a-f0-9]{20}$/);
     assert.ok(manifest.byteLength <= 52 * 1024 * 1024);
     assert.ok(manifest.assets.includes('/main.dart.js_5.part.js'));
-    assert.ok(manifest.assets.includes('/main.dart.js_12.part.js'));
+    assert.ok(!manifest.assets.includes('/main.dart.js_12.part.js')); // game-only
+    // Part 5 is shared with authentication and must remain in the shell.
     assert.ok(manifest.assets.includes('/manifest.json'));
     assert.ok(manifest.assets.includes('/display_context.js'));
     assert.ok(manifest.assets.includes('/street_scrap_writer_lock.js'));
@@ -74,6 +75,12 @@ test('offline shell manifest pins app code and renderer but excludes optional da
       await readFile(join(root, 'offline-shell-manifest.json'), 'utf8'),
     );
     assert.equal(generatedManifest.version, manifest.version);
+
+    await writeFile(join(root, 'main.dart.js'),
+      'deferredLibraryParts:{unclassified:[0]},deferredPartUris:["main.dart.js_5.part.js"]');
+    await assert.rejects(writeOfflineShellManifest(root), /Unclassified deferred Web library/);
+    await writeFile(join(root, 'main.dart.js'),
+      'deferredLibraryParts:{auth_page:[0],"game.1":[0,1],street_scrap_page:[1]},deferredPartUris:["main.dart.js_5.part.js","main.dart.js_12.part.js"]');
 
     await writeFile(
       join(root, 'app-shell-sw.js'),
